@@ -1,0 +1,57 @@
+# jig configuration for jig-board (committed). Runtime state in .jig/ is gitignored.
+
+[project]
+base_branch = "main"
+default_profile = "claude-sonnet"   # builder; try -p deepseek on some intents to compare
+reviewer_profile = "claude-opus"    # holdout tests + advisory review
+tester_profile = ""                 # up-front tester: off until holdout_fail fires
+max_rounds = 10
+max_cost_usd = 5.0
+keep_days = 14
+# Worktrees have no node_modules, so every test run installs first if needed.
+test_command = "(test -d node_modules || npm ci --no-audit --no-fund) && npx vitest run --reporter=junit --outputFile={state}/junit.xml {files}"
+test_paths = ["*.test.ts", "*.test.tsx"]
+# Config and dependency files are protected so agents cannot loosen the gates;
+# an intent grants a change with ## Allow.
+protected = [
+    ".jig/", ".github/", "AGENTS.md", "CLAUDE.md", "docs/", "test/fixtures/",
+    "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json",
+    "tsconfig.node.json", "tsconfig.server.json", "eslint.config.js", "vite.config.ts",
+    "knip.json", ".prettierrc", ".prettierignore",
+]
+gates = [
+    "test -d node_modules || npm ci --no-audit --no-fund",
+    "npm run typecheck",
+    "npm run lint",
+    "npm run format:check",
+    "npm test",
+    "npm run knip",
+    "npm run build",
+]
+
+[sandbox]
+engine = "podman"
+image = "jig-worker"
+containerfile = ".jig/Containerfile"
+caches = []
+
+[profiles.claude-sonnet]
+launch = "claude -p --model claude-sonnet-5-5 --output-format json --dangerously-skip-permissions --session-id {session} < {state}/PROMPT.md"
+resume = "claude -p --model claude-sonnet-5-5 --output-format json --dangerously-skip-permissions --resume {session} < {state}/RESUME.md"
+session_mount = "/home/node/.claude/projects"
+usage = "claude-json"
+env = ["CLAUDE_CODE_OAUTH_TOKEN"]
+
+[profiles.claude-opus]
+launch = "claude -p --model claude-opus-5-5 --output-format json --dangerously-skip-permissions --session-id {session} < {state}/PROMPT.md"
+resume = "claude -p --model claude-opus-5-5 --output-format json --dangerously-skip-permissions --resume {session} < {state}/RESUME.md"
+session_mount = "/home/node/.claude/projects"
+usage = "claude-json"
+env = ["CLAUDE_CODE_OAUTH_TOKEN"]
+
+[profiles.deepseek]
+launch = "pi -p --mode json --agent-dir {state}/pi --session-dir {state}/session --provider deepseek --model deepseek-flash --session-id {session} @{state}/PROMPT.md"
+resume = "pi -p --mode json --agent-dir {state}/pi --session-dir {state}/session --provider deepseek --model deepseek-flash --session {session} @{state}/RESUME.md"
+usage = "pi-json"
+env = ["DEEPSEEK_API_KEY"]
+ro_mounts = ["~/.pi/agent/auth.json:/run/jig/pi/auth.json"]

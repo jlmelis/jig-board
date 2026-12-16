@@ -1,0 +1,8 @@
+import { expect, it } from 'vitest'
+import { createApp } from './app'
+
+it('reports health and the folders it scans', async () => {
+  const res = await createApp(['/tmp/a']).request('/api/health')
+  expect(res.status).toBe(200)
+  expect(await res.json()).toEqual({ ok: true, roots: ['/tmp/a'] })
+})

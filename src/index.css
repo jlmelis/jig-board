@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+/* Dark mode follows the `dark` class on <html> (set by index.html and the theme switcher). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic tokens: use these utilities (bg-surface, text-muted, border-line, text-ok, ...),
+   never raw palette colors, so both themes work by construction. */
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+
+:root {
+  color-scheme: light;
+  --surface: oklch(0.985 0.002 260);
+  --raised: oklch(1 0 0);
+  --fg: oklch(0.21 0.01 260);
+  --muted: oklch(0.5 0.012 260);
+  --line: oklch(0.91 0.005 260);
+  --accent: oklch(0.52 0.19 265);
+  --ok: oklch(0.5 0.13 150);
+  --warn: oklch(0.55 0.13 65);
+  --bad: oklch(0.53 0.19 25);
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: oklch(0.16 0.008 260);
+  --raised: oklch(0.205 0.01 260);
+  --fg: oklch(0.95 0.005 260);
+  --muted: oklch(0.7 0.012 260);
+  --line: oklch(0.29 0.01 260);
+  --accent: oklch(0.74 0.14 265);
+  --ok: oklch(0.76 0.14 150);
+  --warn: oklch(0.82 0.13 80);
+  --bad: oklch(0.73 0.16 25);
+}
+
+body {
+  @apply bg-surface text-fg font-sans antialiased;
+}
