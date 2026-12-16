@@ -35,7 +35,8 @@ function renderAt(path: string) {
 
 const isDarkNow = () => document.documentElement.classList.contains('dark')
 
-it('shows the product name and the Projects placeholder at /', () => {
+it('shows the product name and the Projects heading at /', () => {
+  vi.stubGlobal('fetch', () => new Promise(() => {}))
   renderAt('/')
   expect(screen.getByRole('link', { name: 'jig-board' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Projects' })).toBeTruthy()
