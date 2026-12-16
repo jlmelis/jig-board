@@ -1,5 +1,4 @@
 {
   "entry": ["src/main.tsx"],
-  "project": ["server/**/*.ts", "src/**/*.{ts,tsx,css}", "shared/**/*.ts"],
-  "ignoreDependencies": ["better-sqlite3", "@types/better-sqlite3"]
+  "project": ["server/**/*.ts", "src/**/*.{ts,tsx,css}", "shared/**/*.ts"]
 }
