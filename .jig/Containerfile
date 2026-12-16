@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive HOME=/home/node PYTHONUNBUFFERED=1 \
     UV_PYTHON_PREFERENCE=only-managed
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        bash ca-certificates curl git jq procps ripgrep \
+        bash build-essential ca-certificates curl git jq procps ripgrep \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /uvx /usr/local/bin/
