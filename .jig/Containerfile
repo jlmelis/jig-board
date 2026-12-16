@@ -22,6 +22,9 @@ RUN uv python install 3.12 \
 # ---- Agent CLIs: one line per provider CLI. Pin versions. --------------------
 RUN npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VERSION}"
+# Root-run installs leave a root-owned npm cache; agents run as you.
+RUN rm -rf /home/node/.npm
+ENV npm_config_cache=/tmp/.npm
 
 # ---- Project toolchain: whatever your gates run. ------------------------------
 RUN python3 -m venv /opt/tools && /opt/tools/bin/pip install --no-cache-dir ruff mypy pytest
