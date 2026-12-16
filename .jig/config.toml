@@ -31,7 +31,7 @@ gates = [
 
 [sandbox]
 engine = "podman"
-image = "jig-worker"
+image = "jig-worker-jig-board"
 containerfile = ".jig/Containerfile"
 caches = []
 
@@ -54,4 +54,3 @@ launch = "pi -p --mode json --agent-dir {state}/pi --session-dir {state}/session
 resume = "pi -p --mode json --agent-dir {state}/pi --session-dir {state}/session --provider deepseek --model deepseek-flash --session {session} @{state}/RESUME.md"
 usage = "pi-json"
 env = ["DEEPSEEK_API_KEY"]
-ro_mounts = ["~/.pi/agent/auth.json:/run/jig/pi/auth.json"]
