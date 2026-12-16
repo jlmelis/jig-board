@@ -1,18 +1,18 @@
 import { Route, Routes } from 'react-router'
-
-function Placeholder() {
-  return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">jig-board</h1>
-      <p className="mt-1 text-sm text-muted">Scaffold. The intents build the rest.</p>
-    </main>
-  )
-}
+import Header from './components/Header'
+import NotFound from './routes/NotFound'
+import Projects from './routes/Projects'
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="*" element={<Placeholder />} />
-    </Routes>
+    <>
+      <Header />
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        <Routes>
+          <Route path="/" element={<Projects />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </>
   )
 }
