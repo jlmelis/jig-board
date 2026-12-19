@@ -10,8 +10,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mount(fetchImpl: (url: string) => Promise<unknown>) {
-  vi.stubGlobal('fetch', vi.fn(fetchImpl))
+function mount(fetchImpl: (url: string) => Promise<unknown>, signals: unknown[] = []) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      url.includes('/signals?window=30')
+        ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals })
+        : fetchImpl(url),
+    ),
+  )
   render(
     <MemoryRouter initialEntries={['/p/a1']}>
       <Routes>
@@ -109,4 +116,37 @@ it('shows a card per profile above the runs table', async () => {
   expect(screen.getByText('$1.25')).toBeTruthy()
   expect(screen.getByText('4 runs')).toBeTruthy()
   expect(screen.getByText('—')).toBeTruthy()
+})
+
+it('lists firing signals first with advice, then ok, then waiting as samples/minimum', async () => {
+  const base = { threshold: 0.2, minSamples: 10, advice: '' }
+  mount(
+    (url) =>
+      url.includes('/summary')
+        ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+        : json({ project: { id: 'a1', name: 'alpha' }, runs: [] }),
+    [
+      { ...base, key: 'timeout', hits: 0, samples: 3, value: 0, state: 'wait' },
+      { ...base, key: 'stalled', hits: 0, samples: 12, value: 0, state: 'ok' },
+      {
+        ...base,
+        key: 'first_failure',
+        subject: 'lint',
+        hits: 8,
+        samples: 12,
+        value: 0.67,
+        state: 'fire',
+        advice: 'Put it in AGENTS.md.',
+      },
+    ],
+  )
+  expect(await screen.findByText('first failure: lint')).toBeTruthy()
+  expect(screen.getByText('Put it in AGENTS.md.')).toBeTruthy()
+  expect(screen.getByText('3/10')).toBeTruthy()
+  const names = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
+  const order = ['first failure', 'stalled', 'timeout'].map((n) =>
+    names.findIndex((t) => t.startsWith(n)),
+  )
+  expect(order).toEqual([...order].sort((a, b) => a - b))
+  expect(order.every((i) => i >= 0)).toBe(true)
 })
