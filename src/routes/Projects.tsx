@@ -83,7 +83,7 @@ function Skeleton() {
   )
 }
 
-function Empty({ roots }: { roots: string[] }) {
+function Empty({ roots, configPath }: { roots: string[]; configPath: string }) {
   return (
     <div className="rounded-lg border border-line bg-raised px-4 py-6 text-sm">
       <p className="font-medium">No jig projects found</p>
@@ -105,6 +105,12 @@ function Empty({ roots }: { roots: string[] }) {
       </p>
       <pre className="mt-2 overflow-x-auto rounded bg-surface px-3 py-2 font-mono">
         npm run dev:api -- ~/code ~/work
+      </pre>
+      <p className="mt-3 text-muted">
+        Or list them once in <code className="font-mono break-all">{configPath}</code>:
+      </p>
+      <pre className="mt-2 overflow-x-auto rounded bg-surface px-3 py-2 font-mono">
+        {'{ "roots": ["~/code", "~/work"] }'}
       </pre>
     </div>
   )
@@ -142,7 +148,7 @@ export default function Projects() {
         )}
         {state.status === 'ready' &&
           (state.data.projects.length === 0 ? (
-            <Empty roots={state.data.roots} />
+            <Empty roots={state.data.roots} configPath={state.data.configPath} />
           ) : (
             <ul className="divide-y divide-line rounded-lg border border-line bg-raised">
               {state.data.projects.map((p) => (
