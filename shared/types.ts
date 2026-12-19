@@ -12,3 +12,20 @@ export type Project = {
 }
 
 export type ProjectsResponse = { roots: string[]; projects: Project[] }
+
+export type Run = {
+  id: number
+  title: string
+  outcome: string | null
+  rounds: number
+  profile: string
+  reviewerProfile: string | null
+  testerProfile: string | null
+  costUsd: number | null
+  startedAt: string
+  finishedAt: string | null
+  prUrl: string | null
+  prState: string | null
+}
+
+export type RunsResponse = { runs: Run[] }
