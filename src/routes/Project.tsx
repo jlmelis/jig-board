@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { Run, RunsResponse } from '../../shared/types'
 import { getJson } from '../lib/api'
 import ProfileSummary from '../components/ProfileSummary'
+import CostChart from '../components/CostChart'
 import Signals from '../components/Signals'
 import OutcomeBadge from '../components/OutcomeBadge'
 import { formatCost, formatExact, formatRelative } from '../lib/format'
@@ -137,6 +138,7 @@ function ProjectView({ id }: { id: string }) {
             <ProfileSummary projectId={id} />
           </div>
         )}
+        {state.status === 'ready' && <CostChart projectId={id} />}
         {state.status === 'ready' && <Signals projectId={id} />}
         {state.status === 'ready' &&
           (state.runs.length === 0 ? (
