@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import type { Run, RunsResponse } from '../../shared/types'
 import { getJson } from '../lib/api'
 import ProfileSummary from '../components/ProfileSummary'
 import CostChart from '../components/CostChart'
 import Signals from '../components/Signals'
+import RunFilters from '../components/RunFilters'
+import { applyFilters, parseFilters, withFilters } from '../lib/run-filters'
 import OutcomeBadge from '../components/OutcomeBadge'
 import { formatCost, formatExact, formatRelative } from '../lib/format'
 
@@ -100,6 +102,8 @@ export default function Project() {
 
 function ProjectView({ id }: { id: string }) {
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [params, setParams] = useSearchParams()
+  const filters = parseFilters(params)
 
   useEffect(() => {
     let cancelled = false
@@ -117,6 +121,8 @@ function ProjectView({ id }: { id: string }) {
       cancelled = true
     }
   }, [id])
+
+  const visible = state.status === 'ready' ? applyFilters(state.runs, filters) : []
 
   return (
     <>
@@ -147,7 +153,23 @@ function ProjectView({ id }: { id: string }) {
               <p className="mt-1 text-muted">Runs appear here once jig has run in this project.</p>
             </div>
           ) : (
-            <RunsTable projectId={id} runs={state.runs} />
+            <>
+              <RunFilters
+                filters={filters}
+                profiles={state.runs.map((r) => r.profile)}
+                outcomes={state.runs.map((r) => r.outcome)}
+                shown={visible.length}
+                total={state.runs.length}
+                onChange={(f) => setParams((p) => withFilters(p, f))}
+              />
+              {visible.length === 0 ? (
+                <p className="rounded-lg border border-line bg-raised px-4 py-6 text-sm text-muted">
+                  No runs match these filters. Clear them to see all runs.
+                </p>
+              ) : (
+                <RunsTable projectId={id} runs={visible} />
+              )}
+            </>
           ))}
       </div>
     </>
