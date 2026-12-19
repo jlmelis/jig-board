@@ -160,7 +160,13 @@ function ProjectView({ id }: { id: string }) {
                 outcomes={state.runs.map((r) => r.outcome)}
                 shown={visible.length}
                 total={state.runs.length}
-                onChange={(f) => setParams((p) => withFilters(p, f))}
+                onChange={(f) => {
+                  // Typing in the search box edits one history entry instead of pushing one per key.
+                  const onlyQ =
+                    f.profiles.join() === filters.profiles.join() &&
+                    f.outcomes.join() === filters.outcomes.join()
+                  setParams((p) => withFilters(p, f), { replace: onlyQ })
+                }}
               />
               {visible.length === 0 ? (
                 <p className="rounded-lg border border-line bg-raised px-4 py-6 text-sm text-muted">

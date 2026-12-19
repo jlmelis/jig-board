@@ -50,3 +50,9 @@ it('toggles values', () => {
   expect(toggle(['a'], 'b')).toEqual(['a', 'b'])
   expect(toggle(['a', 'b'], 'a')).toEqual(['b'])
 })
+
+it('treats a whitespace-only search as no filter', () => {
+  const f = { profiles: [], outcomes: [], q: ' ' }
+  expect(hasFilters(f)).toBe(false)
+  expect(withFilters(new URLSearchParams(), f).toString()).toBe('')
+})

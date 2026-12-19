@@ -5,6 +5,7 @@ export type RunFilters = { profiles: string[]; outcomes: string[]; q: string }
 /** URL value standing for a run with no outcome yet. */
 export const IN_PROGRESS = 'in_progress'
 
+// Lists are comma-separated in the URL, so profile and outcome names are assumed to have no commas.
 const list = (v: string | null) => (v ?? '').split(',').filter((s) => s !== '')
 
 export function parseFilters(params: URLSearchParams): RunFilters {
@@ -21,12 +22,12 @@ export function withFilters(params: URLSearchParams, f: RunFilters): URLSearchPa
   const set = (key: string, value: string) => (value ? next.set(key, value) : next.delete(key))
   set('profile', f.profiles.join(','))
   set('outcome', f.outcomes.join(','))
-  set('q', f.q)
+  set('q', f.q.trim() === '' ? '' : f.q)
   return next
 }
 
 export const hasFilters = (f: RunFilters) =>
-  f.profiles.length > 0 || f.outcomes.length > 0 || f.q !== ''
+  f.profiles.length > 0 || f.outcomes.length > 0 || f.q.trim() !== ''
 
 export function applyFilters(runs: Run[], f: RunFilters): Run[] {
   const q = f.q.trim().toLowerCase()
