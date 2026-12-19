@@ -2,12 +2,11 @@ import Database from 'better-sqlite3'
 import { basename, join } from 'node:path'
 import type { CostPoint, CostsResponse } from '../shared/types'
 import { projectId } from './projects'
+import { num } from './runs'
 import { findProjectFolders } from './scan'
 
 /** Fetch a day more than the chart shows so any timezone can bucket its 30 local days. */
 const LOOKBACK_DAYS = 31
-
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /**
  * Costed runs that started in the recent past; null when the id matches no scanned

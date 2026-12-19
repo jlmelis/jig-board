@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CostsResponse } from '../../shared/types'
 import { getJson } from '../lib/api'
-import { costByDay, type DayCost } from '../lib/cost-by-day'
+import { costByDay, niceMax, type DayCost } from '../lib/cost-by-day'
 import { formatCost } from '../lib/format'
 
 type State =
@@ -9,18 +9,14 @@ type State =
   | { status: 'error'; message: string }
   | { status: 'ready'; days: DayCost[] }
 
-const W = 600
-const H = 160
-const LEFT = 44
-const BOTTOM = 20
-const TOP = 8
+const H = 128
 
 function Chart({ days }: { days: DayCost[] }) {
   const [active, setActive] = useState<number | null>(null)
-  const max = Math.max(...days.map((d) => d.usd))
-  const plotH = H - TOP - BOTTOM
-  const slot = (W - LEFT) / days.length
+  const top = niceMax(Math.max(...days.map((d) => d.usd)))
   const shown = active === null ? null : days[active]
+  const slot = 100 / days.length
+  const label = 'text-xs text-muted tabular-nums'
   return (
     <div>
       <p className="h-5 text-sm tabular-nums" aria-live="polite">
@@ -33,67 +29,75 @@ function Chart({ days }: { days: DayCost[] }) {
           <span className="text-muted">Hover or focus a bar for details</span>
         )}
       </p>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="group"
-        aria-label="Agent cost per day, last 30 days"
-        className="w-full"
-      >
-        {[0, 1].map((f) => {
-          const y = TOP + plotH * (1 - f)
-          return (
-            <g key={f}>
-              <line x1={LEFT} x2={W} y1={y} y2={y} className="stroke-line" />
-              <text
-                x={LEFT - 6}
-                y={y + 4}
-                textAnchor="end"
-                className="fill-muted text-[10px] tabular-nums"
-              >
-                {formatCost(max * f)}
-              </text>
-            </g>
-          )
-        })}
-        {days.map((d, i) => {
-          const h = (d.usd / max) * plotH
-          const x = LEFT + i * slot
-          return (
-            <g
-              key={d.date}
-              tabIndex={0}
-              role="img"
-              aria-label={`${d.label}: ${formatCost(d.usd)}`}
-              onMouseEnter={() => setActive(i)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(i)}
-              onBlur={() => setActive(null)}
-              className="cursor-default outline-none [&:focus-visible>rect:first-child]:stroke-accent"
-            >
-              <rect x={x} y={TOP} width={slot} height={plotH} className="fill-transparent" />
-              <rect
-                x={x + slot * 0.15}
-                y={TOP + plotH - h}
-                width={slot * 0.7}
-                height={h}
-                rx={2}
-                className={`cost-bar ${active === i ? 'fill-fg' : 'fill-accent'}`}
-              />
-            </g>
-          )
-        })}
-        {[0, days.length - 1].map((i) => (
-          <text
-            key={i}
-            x={LEFT + i * slot + (i === 0 ? 0 : slot)}
-            y={H - 4}
-            textAnchor={i === 0 ? 'start' : 'end'}
-            className="fill-muted text-[10px]"
+      <div className="mt-1 flex gap-2">
+        <div
+          aria-hidden="true"
+          className={`flex flex-col justify-between text-right ${label}`}
+          style={{ height: H }}
+        >
+          <span>{formatCost(top)}</span>
+          <span>{formatCost(0)}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <svg
+            viewBox={`0 0 100 ${H}`}
+            preserveAspectRatio="none"
+            role="group"
+            aria-label="Agent cost per day, last 30 days"
+            className="block w-full overflow-visible"
+            style={{ height: H }}
           >
-            {days[i]?.label}
-          </text>
-        ))}
-      </svg>
+            {[0, H].map((y) => (
+              <line
+                key={y}
+                x1={0}
+                x2={100}
+                y1={y}
+                y2={y}
+                vectorEffect="non-scaling-stroke"
+                className="stroke-line"
+              />
+            ))}
+            {days.map((d, i) => {
+              const h = Math.max(0, (d.usd / top) * H)
+              const x = i * slot
+              return (
+                <g
+                  key={d.date}
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${d.label}: ${formatCost(d.usd)}`}
+                  onMouseEnter={() => setActive(i)}
+                  onMouseLeave={() => setActive(null)}
+                  onFocus={() => setActive(i)}
+                  onBlur={() => setActive(null)}
+                  className="cursor-default outline-none [&:focus-visible>rect:first-child]:stroke-accent"
+                >
+                  <rect
+                    x={x}
+                    y={0}
+                    width={slot}
+                    height={H}
+                    vectorEffect="non-scaling-stroke"
+                    className="fill-transparent"
+                  />
+                  <rect
+                    x={x + slot * 0.15}
+                    y={H - h}
+                    width={slot * 0.7}
+                    height={h}
+                    className={`motion-safe:transition-colors ${active === i ? 'fill-fg' : 'fill-accent'}`}
+                  />
+                </g>
+              )
+            })}
+          </svg>
+          <div className={`mt-1 flex justify-between ${label}`} aria-hidden="true">
+            <span>{days[0]?.label}</span>
+            <span>{days[days.length - 1]?.label}</span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { costByDay } from './cost-by-day'
+import { costByDay, niceMax } from './cost-by-day'
 
 const now = new Date(2026, 5, 15, 12)
 
@@ -25,4 +25,15 @@ it('is empty when nothing in the period has a cost', () => {
   expect(costByDay([{ startedAt: new Date(2026, 4, 1).toISOString(), costUsd: 3 }], now)).toEqual(
     [],
   )
+})
+
+it('shows zero-cost runs, and rounds the top tick to a nice value', () => {
+  const days = costByDay([{ startedAt: now.toISOString(), costUsd: 0 }], now)
+  expect(days).toHaveLength(30)
+  expect(niceMax(0)).toBe(0.01)
+  expect(niceMax(0.004)).toBe(0.01)
+  expect(niceMax(0.3)).toBe(0.5)
+  expect(niceMax(1.2)).toBe(2)
+  expect(niceMax(7)).toBe(10)
+  expect(niceMax(1)).toBe(1)
 })
