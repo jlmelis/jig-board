@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import type {
+  CostsResponse,
   Health,
   ProjectsResponse,
   RunDetailResponse,
@@ -7,6 +8,7 @@ import type {
   SignalsResponse,
   SummaryResponse,
 } from '../shared/types'
+import { readCosts } from './costs'
 import { listProjects } from './projects'
 import { expandHome } from './roots'
 import { readRunDetail } from './run-detail'
@@ -85,6 +87,18 @@ export function createApp(roots: readonly string[]): Hono {
     }
     try {
       const body: SignalsResponse | null = readSignals(expanded, c.req.param('id'), window)
+      if (body === null) {
+        return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+    }
+  })
+  app.get('/api/projects/:id/costs', (c) => {
+    try {
+      const body: CostsResponse | null = readCosts(expanded, c.req.param('id'))
       if (body === null) {
         return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
       }

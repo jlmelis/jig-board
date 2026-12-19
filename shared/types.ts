@@ -88,3 +88,11 @@ export type SignalsResponse = {
   window: number
   signals: Signal[]
 }
+
+export type CostPoint = { startedAt: string; costUsd: number }
+
+export type CostsResponse = {
+  project: { id: string; name: string }
+  /** Runs with a cost that started in roughly the last 30 days; the web buckets them by local date. */
+  runs: CostPoint[]
+}

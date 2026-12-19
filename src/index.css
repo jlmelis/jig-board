@@ -48,3 +48,15 @@
 body {
   @apply bg-surface text-fg font-sans antialiased;
 }
+
+.cost-bar {
+  transition:
+    height 150ms ease,
+    fill 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cost-bar {
+    transition: none;
+  }
+}
