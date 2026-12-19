@@ -7,6 +7,7 @@ reviewer_profile = "claude-opus"    # holdout tests + advisory review
 max_rounds = 10
 max_cost_usd = 5.0
 keep_days = 14
+auto_merge = true
 # Worktrees have no node_modules, so every test run installs first if needed.
 test_command = "(test -d node_modules || npm ci --no-audit --no-fund) && npx vitest run --reporter=junit --outputFile={state}/junit.xml {files}"
 test_paths = ["*.test.ts", "*.test.tsx"]
