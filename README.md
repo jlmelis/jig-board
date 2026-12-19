@@ -1,73 +1,85 @@
-# React + TypeScript + Vite
+# jig-board
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A local, read-only dashboard for jig run databases.
+It scans folders for projects that contain `.jig/jig.db` and shows their runs,
+costs, signals and review findings. It never writes to a jig database.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node 22 or newer
+- One or more folders that hold jig projects (each with a `.jig/jig.db`)
 
-## React Compiler
+## Run it
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm ci
+npm run build
+npm start -- ~/code
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Then open <http://localhost:4317>.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+`npm start` serves the built web app from `dist/` along with the API, so run
+`npm run build` again after you pull changes.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Choosing which folders to scan
+
+Pass one or more folders as arguments:
+
+```bash
+npm start -- ~/code ~/work
 ```
+
+Or set `JIG_BOARD_ROOTS` to a colon-separated list:
+
+```bash
+JIG_BOARD_ROOTS=~/code:~/work npm start
+```
+
+Arguments win over the environment variable. jig-board finds a project when
+`.jig/jig.db` is in a root folder or up to two levels below it. It skips hidden
+folders, `node_modules` and symlinks.
+
+### Changing the port
+
+The server listens on port 4317. Set `PORT` to use another:
+
+```bash
+PORT=8080 npm start -- ~/code
+```
+
+## Develop
+
+Run the API and the web app in two terminals:
+
+```bash
+npm run dev:api -- ~/code    # API on :4317, restarts on change
+npm run dev:web              # Vite on http://localhost:5173, proxies /api to :4317
+```
+
+Open <http://localhost:5173> for hot reload.
+
+### Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm run format:check   # npm run format to fix
+npm test
+npm run knip           # unused files, exports and dependencies
+npm run build
+```
+
+All of these must pass before a change is merged.
+
+## Layout
+
+```text
+server/    Hono API: app.ts (routes), index.ts (start), scanning and queries
+shared/    API types used by both server and web
+src/       React app: routes/, components/, lib/
+docs/      jig-signals.md (metric definitions)
+test/      fixtures/jig-schema.sql
+```
+
+See `AGENTS.md` for coding conventions and design rules.
