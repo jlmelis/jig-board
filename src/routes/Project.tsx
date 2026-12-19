@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Run, RunsResponse } from '../../shared/types'
 import { getJson } from '../lib/api'
+import ProfileSummary from '../components/ProfileSummary'
 import OutcomeBadge from '../components/OutcomeBadge'
 import { formatCost, formatExact, formatRelative } from '../lib/format'
 
@@ -129,6 +130,11 @@ function ProjectView({ id }: { id: string }) {
           <p role="alert" className="text-sm text-bad">
             {state.message}
           </p>
+        )}
+        {state.status === 'ready' && (
+          <div className="mb-4">
+            <ProfileSummary projectId={id} />
+          </div>
         )}
         {state.status === 'ready' &&
           (state.runs.length === 0 ? (

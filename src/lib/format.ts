@@ -32,3 +32,13 @@ export function formatExact(iso: string | null): string {
 export function formatCost(usd: number | null): string {
   return usd === null ? '—' : '$' + usd.toFixed(2)
 }
+
+/** Whole percent from a 0–1 rate; `—` when unknown. */
+export function formatPercent(rate: number | null): string {
+  return rate === null ? '—' : `${Math.round(rate * 100)}%`
+}
+
+/** A number with at most one decimal; `—` when unknown. */
+export function formatNumber(n: number | null): string {
+  return n === null ? '—' : String(Math.round(n * 10) / 10)
+}
