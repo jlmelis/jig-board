@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import { basename, join } from 'node:path'
 import type { Project } from '../shared/types'
+import { describeDbError } from './db-errors'
 import { findProjectFolders } from './scan'
 
 export function projectId(path: string): string {
@@ -19,7 +20,7 @@ function readProject(path: string): Project {
     const lastRunAt = row.last === null ? null : new Date(row.last * 1000).toISOString()
     return { ...base, runs: row.runs, lastRunAt }
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e)
+    const error = describeDbError(e).message
     return { ...base, runs: 0, lastRunAt: null, error }
   } finally {
     db?.close()

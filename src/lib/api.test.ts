@@ -33,3 +33,10 @@ it('falls back to the status when the body is not JSON', async () => {
   reply(502, () => Promise.reject(new SyntaxError('bad')))
   await expect(getJson('/x', 'runs')).rejects.toThrow('Could not load runs (status 502). Reload')
 })
+
+it('leaves out the reload hint when the message already says it', async () => {
+  reply(503, () => Promise.resolve({ error: 'Busy. Reload in a moment.' }))
+  await expect(getJson('/x', 'runs')).rejects.toThrow(
+    /^Could not load runs \(Busy\. Reload in a moment\.\)\.$/,
+  )
+})

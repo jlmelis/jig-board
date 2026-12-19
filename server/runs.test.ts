@@ -128,15 +128,17 @@ it('reports an unreadable database as a JSON error', async () => {
   const id = await projectId(app)
   writeFileSync(join(root, 'proj', '.jig', 'jig.db'), 'not a database')
   const res = await app.request(`/api/projects/${id}/runs`)
-  expect(res.status).toBe(500)
+  expect(res.status).toBe(422)
   const body = (await res.json()) as { error: string }
-  expect(body.error).toContain("Could not read this project's jig database")
+  expect(body.error).toContain('not a readable jig database')
 })
 
 it('reports a database without a runs table as a JSON error', async () => {
   const { app } = projectWith((db) => db.exec('CREATE TABLE other (x)'))
   const id = await projectId(app)
   const res = await app.request(`/api/projects/${id}/runs`)
-  expect(res.status).toBe(500)
-  expect(await res.json()).toHaveProperty('error')
+  expect(res.status).toBe(422)
+  expect(await res.json()).toEqual({
+    error: 'This database was made by a jig version jig-board does not know. Update jig-board.',
+  })
 })
