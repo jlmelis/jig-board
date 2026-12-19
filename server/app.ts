@@ -9,6 +9,7 @@ import type {
   SummaryResponse,
 } from '../shared/types'
 import { readCosts } from './costs'
+import { describeDbError } from './db-errors'
 import { listProjects } from './projects'
 import { expandHome } from './roots'
 import { readRunDetail } from './run-detail'
@@ -42,8 +43,8 @@ export function createApp(roots: readonly string[]): Hono {
       }
       return c.json(body)
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
     }
   })
   app.get('/api/projects/:id/runs/:runId', (c) => {
@@ -60,8 +61,8 @@ export function createApp(roots: readonly string[]): Hono {
       }
       return c.json(body)
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
     }
   })
   app.get('/api/projects/:id/summary', (c) => {
@@ -76,8 +77,8 @@ export function createApp(roots: readonly string[]): Hono {
       }
       return c.json(body)
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
     }
   })
   app.get('/api/projects/:id/signals', (c) => {
@@ -92,8 +93,8 @@ export function createApp(roots: readonly string[]): Hono {
       }
       return c.json(body)
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
     }
   })
   app.get('/api/projects/:id/costs', (c) => {
@@ -104,9 +105,10 @@ export function createApp(roots: readonly string[]): Hono {
       }
       return c.json(body)
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
     }
   })
+  app.all('/api/*', (c) => c.json({ error: 'Unknown API path.' }, 404))
   return app
 }

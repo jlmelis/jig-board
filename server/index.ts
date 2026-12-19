@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { createApp } from './app'
+import { describeListenError } from './listen-error'
 import { loadDotEnv } from './env'
 import { chooseRoots } from './roots'
 
@@ -21,6 +22,10 @@ app.use('/*', serveStatic({ root: './dist' }))
 app.get('*', serveStatic({ path: './dist/index.html' }))
 
 const port = Number(process.env.PORT ?? 4317)
-serve({ fetch: app.fetch, port }, (info) => {
+const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`jig-board on http://localhost:${info.port}`)
+})
+server.on('error', (e: NodeJS.ErrnoException) => {
+  console.error(`jig-board: ${describeListenError(e, port)}`)
+  process.exit(1)
 })
