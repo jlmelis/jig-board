@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Run, RunsResponse } from '../../shared/types'
 import { getJson } from '../lib/api'
+import OutcomeBadge from '../components/OutcomeBadge'
 import { formatCost, formatExact, formatRelative } from '../lib/format'
 
 type State =
@@ -70,7 +71,9 @@ function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
                   {r.title}
                 </Link>
               </td>
-              <td className="px-4 py-2 whitespace-nowrap">{r.outcome ?? 'in progress'}</td>
+              <td className="px-4 py-2 whitespace-nowrap">
+                <OutcomeBadge outcome={r.outcome} />
+              </td>
               <td className="px-4 py-2 text-right tabular-nums">{r.rounds}</td>
               <td className="px-4 py-2 whitespace-nowrap">{r.profile}</td>
               <td className="px-4 py-2 text-right tabular-nums">{formatCost(r.costUsd)}</td>
