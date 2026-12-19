@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { formatCost } from '../lib/format'
@@ -78,7 +78,7 @@ it('shows the project name and a table of runs linking to details', async () => 
   const link = await screen.findByRole('link', { name: 'Add widgets' })
   expect(link.getAttribute('href')).toBe('/p/a1/runs/7')
   expect(screen.getByRole('heading', { name: 'alpha' })).toBeTruthy()
-  expect(screen.getByText('fast')).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'fast' })).toBeTruthy()
   const cost = screen.getByText('$1.50')
   expect(cost.className).toContain('text-right')
   expect(screen.getByText('3').className).toContain('text-right')
@@ -149,4 +149,58 @@ it('lists firing signals first with advice, then ok, then waiting as samples/min
   )
   expect(order).toEqual([...order].sort((a, b) => a - b))
   expect(order.every((i) => i >= 0)).toBe(true)
+})
+
+it('filters the table from the URL and the controls, leaving the rest alone', async () => {
+  const mk = (id: number, title: string, profile: string, outcome: string | null) => ({
+    id,
+    title,
+    outcome,
+    rounds: 1,
+    profile,
+    reviewerProfile: null,
+    testerProfile: null,
+    costUsd: null,
+    startedAt: null,
+    finishedAt: null,
+    prUrl: null,
+    prState: null,
+  })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      url.includes('/signals')
+        ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals: [] })
+        : url.includes('/summary')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+          : json({
+              project: { id: 'a1', name: 'alpha' },
+              runs: [
+                mk(1, 'Add widgets', 'fast', 'published'),
+                mk(2, 'Fix bug', 'slow', 'timeout'),
+                mk(3, 'Widget polish', 'slow', 'published'),
+              ],
+            }),
+    ),
+  )
+  render(
+    <MemoryRouter initialEntries={['/p/a1?profile=slow&outcome=published']}>
+      <Routes>
+        <Route path="/p/:id" element={<Project />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('link', { name: 'Widget polish' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Fix bug' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Add widgets' })).toBeNull()
+  expect(screen.getByText('Showing 1 of 3 runs')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('checkbox', { name: 'timeout' }))
+  expect(screen.getByText('Showing 2 of 3 runs')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Search titles'), { target: { value: 'fix' } })
+  expect(screen.getByText('Showing 1 of 3 runs')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Fix bug' })).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(screen.getByText('Showing 3 of 3 runs')).toBeTruthy()
 })
