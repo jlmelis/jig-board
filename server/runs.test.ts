@@ -47,7 +47,6 @@ it('lists runs newest first with null for unknowns', async () => {
     rounds: 0,
     profile: 'b',
     reviewerProfile: null,
-    testerProfile: null,
     costUsd: null,
     startedAt: new Date(200000).toISOString(),
     finishedAt: null,

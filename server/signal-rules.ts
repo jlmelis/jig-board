@@ -5,8 +5,6 @@ export type SignalRow = {
   outcome: string
   hasChecks: boolean
   vacuousChecks: number
-  testEdits: number
-  testerProfile: string | null
   holdoutTests: number | null
   holdoutErrors: number | null
   holdoutRetried: boolean
@@ -19,7 +17,6 @@ type Rate = { samples: (r: SignalRow) => boolean; hit: (r: SignalRow) => boolean
 
 const outcomeIs = (o: string) => (r: SignalRow) => r.outcome === o
 const all = () => true
-const hasTester = (r: SignalRow) => r.testerProfile !== null && r.testerProfile !== ''
 const merged = (r: SignalRow) => r.prState === 'MERGED'
 const handEdited = (r: SignalRow) => (r.handEditLines ?? 0) > 0
 
@@ -31,10 +28,7 @@ const RATES: Record<string, Rate> = {
   cost_cap: { samples: all, hit: outcomeIs('cost_cap') },
   stalled: { samples: all, hit: outcomeIs('stalled') },
   no_checks: { samples: all, hit: (r) => !r.hasChecks },
-  test_edits: { samples: all, hit: (r) => r.testEdits > 0 },
   vacuous_checks: { samples: (r) => r.hasChecks, hit: (r) => r.vacuousChecks > 0 },
-  tester_error: { samples: hasTester, hit: outcomeIs('tester_error') },
-  tests_unmet: { samples: hasTester, hit: outcomeIs('tests_unmet') },
   holdout_fail: {
     samples: (r) => r.holdoutTests !== null && r.holdoutTests > 0,
     hit: (r) => r.holdoutRetried,
@@ -60,7 +54,7 @@ const RULES: Rule[] = [
     threshold: 0.2,
     minSamples: 10,
     advice:
-      "The builder's own tests often miss cases the reviewer's hidden tests catch. This is the trigger for the up-front tester: set tester_profile.",
+      "The builder's own tests often miss cases the reviewer's hidden tests catch. Consider tests written before the build (an earlier tester is in git history, commit 8c93ebc).",
   },
   {
     key: 'holdout_invalid',
@@ -114,7 +108,7 @@ const RULES: Rule[] = [
     threshold: 0.1,
     minSamples: 5,
     advice:
-      'Agents crash without changing anything: a profile or provider problem, not an intent problem. Check the round logs under .jig/runs/<id>/.',
+      'Agents crash without changing anything: a profile or provider problem, not an intent problem. Check the failed round output under .jig/runs/<id>/.',
   },
   {
     key: 'first_failure',
@@ -140,29 +134,7 @@ const RULES: Rule[] = [
     key: 'hand_edit',
     threshold: 0.3,
     minSamples: 10,
-    advice:
-      'You hand-fix many merged PRs: the gates miss real problems. With the tester off, turn it on. With it on, the locked tests are too weak: add a mutation-score gate on changed lines (see hand_edit_tester_on in stats).',
-  },
-  {
-    key: 'tester_error',
-    threshold: 0.15,
-    minSamples: 5,
-    advice:
-      'The tester often fails to produce runnable failing tests. Check test_command and test_paths, then try a stronger tester profile.',
-  },
-  {
-    key: 'tests_unmet',
-    threshold: 0.15,
-    minSamples: 5,
-    advice:
-      'Builders often cannot pass the locked tests. Read those tests: if they are wrong or test internals, fix the tester; if they are right, use a stronger builder.',
-  },
-  {
-    key: 'test_edits',
-    threshold: 0.2,
-    minSamples: 10,
-    advice:
-      'Runs often change tests that already existed, which can weaken them. Consider protecting the test paths and granting them per intent with ## Allow.',
+    advice: 'You hand-fix many merged PRs: the gates miss real problems. Add stronger checks.',
   },
   {
     key: 'closed_unmerged',

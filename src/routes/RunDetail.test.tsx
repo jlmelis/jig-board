@@ -39,7 +39,6 @@ const detail: RunDetailResponse = {
     rounds: 1,
     profile: 'fast',
     reviewerProfile: null,
-    testerProfile: null,
     costUsd: null,
     startedAt: null,
     finishedAt: null,
@@ -60,9 +59,10 @@ const detail: RunDetailResponse = {
   ],
   holdout: { tests: 5, failures: 1, errors: 0, retried: true },
   findings: [
-    { file: 'low.ts', line: null, severity: 'low', note: 'minor' },
-    { file: 'hi.ts', line: 3, severity: 'high', note: 'major' },
+    { file: 'low.ts', line: null, severity: 'low', note: 'minor', pass: 1 },
+    { file: 'hi.ts', line: 3, severity: 'high', note: 'major', pass: 1 },
   ],
+  withdrawals: [],
   intent: 'one\n<b>two</b>',
 }
 
@@ -94,4 +94,23 @@ it('says so when no reviewer ran', async () => {
 it('shows an error message', async () => {
   mount({ status: 404, body: { error: 'Unknown project or run.' } })
   expect((await screen.findByRole('alert')).textContent).toContain('Unknown project or run.')
+})
+
+it('shows findings per pass, newest first, and withdrawn holdout tests', async () => {
+  mount({
+    status: 200,
+    body: {
+      ...detail,
+      findings: [
+        { file: 'old.ts', line: null, severity: 'low', note: 'first', pass: 1 },
+        { file: 'new.ts', line: 1, severity: 'high', note: 'second', pass: 2 },
+      ],
+      withdrawals: [{ file: 'test_flaky', note: 'depends on the clock' }],
+    },
+  })
+  const passes = await screen.findAllByRole('heading', { name: /^Pass \d$/ })
+  expect(passes.map((h) => h.textContent)).toEqual(['Pass 2', 'Pass 1'])
+  expect(screen.getByRole('heading', { name: 'Withdrawn holdout tests' })).toBeTruthy()
+  expect(screen.getByText('test_flaky')).toBeTruthy()
+  expect(screen.getByText('depends on the clock')).toBeTruthy()
 })

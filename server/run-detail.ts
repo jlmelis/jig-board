@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
 import { basename, join } from 'node:path'
-import type { Finding, Holdout, RoundDetail, RunDetailResponse } from '../shared/types'
+import type { Finding, Holdout, RoundDetail, RunDetailResponse, Withdrawal } from '../shared/types'
 import { projectId } from './projects'
 import { num, str, toRun } from './runs'
 import { findProjectFolders } from './scan'
@@ -41,13 +41,23 @@ function toRounds(rounds: Row[], gates: Row[]): RoundDetail[] {
   return out
 }
 
+/** A findings table without `kind` or `pass` (older jig) holds only pass-1 findings. */
 function toFindings(rows: Row[]): Finding[] {
-  return rows.map((f) => ({
-    file: str(f.file) ?? '',
-    line: num(f.line),
-    severity: str(f.severity) ?? '',
-    note: str(f.note) ?? '',
-  }))
+  return rows
+    .filter((f) => (str(f.kind) ?? 'finding') === 'finding')
+    .map((f) => ({
+      file: str(f.file) ?? '',
+      line: num(f.line),
+      severity: str(f.severity) ?? '',
+      note: str(f.note) ?? '',
+      pass: num(f.pass) ?? 1,
+    }))
+}
+
+function toWithdrawals(rows: Row[]): Withdrawal[] {
+  return rows
+    .filter((f) => str(f.kind) === 'withdrawal')
+    .map((f) => ({ file: str(f.file) ?? '', note: str(f.note) ?? '' }))
 }
 
 /**
@@ -81,6 +91,7 @@ export function readRunDetail(
       rounds: toRounds(rounds, gates),
       holdout: toHoldout(row),
       findings: toFindings(findings),
+      withdrawals: toWithdrawals(findings),
       intent: str(row.intent_text) ?? '',
     }
   } finally {

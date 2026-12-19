@@ -13,8 +13,6 @@ const row = (o: Partial<SignalRow> = {}): SignalRow => ({
   outcome: 'published',
   hasChecks: true,
   vacuousChecks: 0,
-  testEdits: 0,
-  testerProfile: null,
   holdoutTests: null,
   holdoutErrors: null,
   holdoutRetried: false,
@@ -43,14 +41,13 @@ it('applies each rate sample subset', () => {
   const rows = [
     row({ holdoutTests: 0, holdoutRetried: false }),
     row({ holdoutTests: 4, holdoutRetried: true, holdoutErrors: 1 }),
-    row({ testerProfile: '', outcome: 'tests_unmet', hasChecks: false }),
-    row({ testerProfile: 't', outcome: 'tests_unmet', prState: 'MERGED', handEditLines: 3 }),
+    row({ hasChecks: false }),
+    row({ prState: 'MERGED', handEditLines: 3 }),
     row({ prState: 'CLOSED', reviewHit: 0 }),
     row({ prState: 'MERGED', reviewHit: 1 }),
   ]
   expect(find(rows, 'holdout_invalid')).toMatchObject({ hits: 2, samples: 2 })
   expect(find(rows, 'holdout_fail')).toMatchObject({ hits: 1, samples: 1 })
-  expect(find(rows, 'tests_unmet')).toMatchObject({ hits: 1, samples: 1 })
   expect(find(rows, 'vacuous_checks')).toMatchObject({ samples: 5 })
   expect(find(rows, 'no_checks')).toMatchObject({ hits: 1, samples: 6 })
   expect(find(rows, 'review_miss')).toMatchObject({ hits: 1, samples: 2 })
@@ -110,7 +107,27 @@ it('serves signals over the window of finished runs', async () => {
   const get = (k: string) => body.signals.find((s) => s.key === k)
   expect(get('round_cap')).toMatchObject({ hits: 1, samples: 3, state: 'wait' })
   expect(get('first_failure')).toMatchObject({ hits: 1, samples: 2, subject: 'typecheck' })
-  expect(body.signals).toHaveLength(17)
+  expect(body.signals).toHaveLength(14)
+})
+
+it('reads a database that still has the tester columns', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'board-signals-old-'))
+  mkdirSync(join(root, 'proj', '.jig'), { recursive: true })
+  const db = new Database(join(root, 'proj', '.jig', 'jig.db'))
+  db.exec(schema)
+  db.exec(`ALTER TABLE runs ADD COLUMN tester_profile TEXT;
+    ALTER TABLE runs ADD COLUMN tester_rounds INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE runs ADD COLUMN locked_tests INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE runs ADD COLUMN test_edits INTEGER NOT NULL DEFAULT 0;
+    INSERT INTO runs (intent_title, intent_digest, intent_text, has_checks, profile, started_at, outcome, tester_profile)
+      VALUES ('t', 'd', 'x', 1, 'p', 1, 'tester_error', 't')`)
+  db.close()
+  const app = createApp([root])
+  const list = (await (await app.request('/api/projects')).json()) as ProjectsResponse
+  const id = list.projects[0]?.id ?? ''
+  for (const p of ['signals', 'runs', 'summary', 'costs', 'runs/1']) {
+    expect((await app.request(`/api/projects/${id}/${p}`)).status).toBe(200)
+  }
 })
 
 it('rejects a bad window and unknown projects', async () => {

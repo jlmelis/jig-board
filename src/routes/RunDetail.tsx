@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import type { Finding, RunDetailResponse } from '../../shared/types'
+import type { Finding, RunDetailResponse, Withdrawal } from '../../shared/types'
 import OutcomeBadge from '../components/OutcomeBadge'
 import { getJson } from '../lib/api'
 
@@ -25,6 +25,44 @@ function groupFindings(findings: Finding[]): [string, Finding[]][] {
   return [...groups].sort((a, b) => rank(a[0]) - rank(b[0]))
 }
 
+/** Splits findings by review pass, newest pass first. */
+function groupByPass(findings: Finding[]): [number, Finding[]][] {
+  const passes = new Map<number, Finding[]>()
+  for (const f of findings) passes.set(f.pass, [...(passes.get(f.pass) ?? []), f])
+  return [...passes].sort((a, b) => b[0] - a[0])
+}
+
+function FindingGroups({ findings, nested }: { findings: Finding[]; nested: boolean }) {
+  const Heading = nested ? 'h4' : 'h3'
+  return groupFindings(findings).map(([severity, items]) => (
+    <div key={severity} className="mb-3">
+      <Heading className="text-sm font-medium capitalize">{severity}</Heading>
+      <ul className="mt-1 space-y-1 text-sm">
+        {items.map((f, i) => (
+          <li key={i}>
+            <code className="tabular-nums">
+              {f.file}
+              {f.line === null ? '' : `:${f.line}`}
+            </code>{' '}
+            <span className="text-muted">{f.note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))
+}
+
+function FindingsByPass({ findings }: { findings: Finding[] }) {
+  const passes = groupByPass(findings)
+  if (passes.length <= 1) return <FindingGroups findings={findings} nested={false} />
+  return passes.map(([pass, items]) => (
+    <div key={pass} className="mb-4">
+      <h3 className="text-sm font-medium">Pass {pass}</h3>
+      <FindingGroups findings={items} nested />
+    </div>
+  ))
+}
+
 function Skeleton() {
   return (
     <div aria-busy="true" aria-label="Loading run" className="mt-4 animate-pulse space-y-3">
@@ -45,7 +83,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function Detail({ data }: { data: RunDetailResponse }) {
-  const { run, rounds, holdout, findings, intent } = data
+  const { run, rounds, holdout, findings, withdrawals, intent } = data
   return (
     <>
       <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -108,24 +146,20 @@ function Detail({ data }: { data: RunDetailResponse }) {
         {findings.length === 0 ? (
           <p className="text-sm text-muted">No review findings.</p>
         ) : (
-          groupFindings(findings).map(([severity, items]) => (
-            <div key={severity} className="mb-3">
-              <h3 className="text-sm font-medium capitalize">{severity}</h3>
-              <ul className="mt-1 space-y-1 text-sm">
-                {items.map((f, i) => (
-                  <li key={i}>
-                    <code className="tabular-nums">
-                      {f.file}
-                      {f.line === null ? '' : `:${f.line}`}
-                    </code>{' '}
-                    <span className="text-muted">{f.note}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
+          <FindingsByPass findings={findings} />
         )}
       </Section>
+      {withdrawals.length > 0 && (
+        <Section title="Withdrawn holdout tests">
+          <ul className="space-y-1 text-sm">
+            {withdrawals.map((w: Withdrawal, i) => (
+              <li key={i}>
+                <code>{w.file}</code> <span className="text-muted">{w.note}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </>
   )
 }
