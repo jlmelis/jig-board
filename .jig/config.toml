@@ -4,7 +4,6 @@
 base_branch = "main"
 default_profile = "claude-sonnet"   # builder; try -p deepseek on some intents to compare
 reviewer_profile = "claude-opus"    # holdout tests + advisory review
-tester_profile = ""                 # up-front tester: off until holdout_fail fires
 max_rounds = 10
 max_cost_usd = 5.0
 keep_days = 14
