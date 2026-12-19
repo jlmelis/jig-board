@@ -3,6 +3,7 @@ import type {
   CostsResponse,
   Health,
   ProjectsResponse,
+  QualityResponse,
   RunDetailResponse,
   RunsResponse,
   SignalsResponse,
@@ -11,6 +12,7 @@ import type {
 import { readCosts } from './costs'
 import { describeDbError } from './db-errors'
 import { listProjects } from './projects'
+import { readQuality } from './quality'
 import { expandHome } from './roots'
 import { readRunDetail } from './run-detail'
 import { parseLimit, readRuns } from './runs'
@@ -88,6 +90,22 @@ export function createApp(roots: readonly string[]): Hono {
     }
     try {
       const body: SignalsResponse | null = readSignals(expanded, c.req.param('id'), window)
+      if (body === null) {
+        return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
+    }
+  })
+  app.get('/api/projects/:id/quality', (c) => {
+    const window = parseWindow(c.req.query('window'))
+    if (window === null) {
+      return c.json({ error: 'window must be a whole number from 1 to 500.' }, 400)
+    }
+    try {
+      const body: QualityResponse | null = readQuality(expanded, c.req.param('id'), window)
       if (body === null) {
         return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
       }

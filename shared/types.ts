@@ -106,3 +106,13 @@ export type CostsResponse = {
   /** Runs with a cost that started in roughly the last 30 days; the web buckets them by local date. */
   runs: CostPoint[]
 }
+
+export type QualityRate = { hits: number; samples: number; value: number | null }
+
+export type QualityResponse = {
+  project: { id: string; name: string }
+  window: number
+  handEdit: { all: QualityRate; reviewerOn: QualityRate; reviewerOff: QualityRate }
+  reviewHit: QualityRate
+  reviewFix: QualityRate
+}

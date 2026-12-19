@@ -5,6 +5,7 @@ import { getJson } from '../lib/api'
 import ProfileSummary from '../components/ProfileSummary'
 import CostChart from '../components/CostChart'
 import Signals from '../components/Signals'
+import Quality from '../components/Quality'
 import RunFilters from '../components/RunFilters'
 import { applyFilters, parseFilters, withFilters } from '../lib/run-filters'
 import OutcomeBadge from '../components/OutcomeBadge'
@@ -146,6 +147,7 @@ function ProjectView({ id }: { id: string }) {
         )}
         {state.status === 'ready' && <CostChart projectId={id} />}
         {state.status === 'ready' && <Signals projectId={id} />}
+        {state.status === 'ready' && <Quality projectId={id} />}
         {state.status === 'ready' &&
           (state.runs.length === 0 ? (
             <div className="rounded-lg border border-line bg-raised px-4 py-6 text-sm">

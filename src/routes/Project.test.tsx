@@ -16,7 +16,9 @@ function mount(fetchImpl: (url: string) => Promise<unknown>, signals: unknown[] 
     vi.fn((url: string) =>
       url.includes('/signals?window=30')
         ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals })
-        : fetchImpl(url),
+        : url.includes('/quality?window=30')
+          ? json(quality())
+          : fetchImpl(url),
     ),
   )
   render(
@@ -27,6 +29,20 @@ function mount(fetchImpl: (url: string) => Promise<unknown>, signals: unknown[] 
     </MemoryRouter>,
   )
 }
+
+const rate = (hits: number, samples: number) => ({
+  hits,
+  samples,
+  value: samples === 0 ? null : hits / samples,
+})
+
+const quality = (handEdit = rate(0, 0)) => ({
+  project: { id: 'a1', name: 'alpha' },
+  window: 30,
+  handEdit: { all: handEdit, reviewerOn: rate(0, 0), reviewerOff: rate(0, 0) },
+  reviewHit: rate(0, 0),
+  reviewFix: rate(0, 0),
+})
 
 const json = (body: unknown, status = 200) =>
   Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) })
@@ -166,18 +182,20 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) =>
-      url.includes('/signals')
-        ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals: [] })
-        : url.includes('/summary')
-          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
-          : json({
-              project: { id: 'a1', name: 'alpha' },
-              runs: [
-                mk(1, 'Add widgets', 'fast', 'published'),
-                mk(2, 'Fix bug', 'slow', 'timeout'),
-                mk(3, 'Widget polish', 'slow', 'published'),
-              ],
-            }),
+      url.includes('/quality')
+        ? json(quality())
+        : url.includes('/signals')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals: [] })
+          : url.includes('/summary')
+            ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+            : json({
+                project: { id: 'a1', name: 'alpha' },
+                runs: [
+                  mk(1, 'Add widgets', 'fast', 'published'),
+                  mk(2, 'Fix bug', 'slow', 'timeout'),
+                  mk(3, 'Widget polish', 'slow', 'published'),
+                ],
+              }),
     ),
   )
   render(
@@ -200,4 +218,32 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(screen.getByText('Showing 3 of 3 runs')).toBeTruthy()
+})
+
+it('shows quality rates with samples, or waiting for data below 10', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      url.includes('/quality')
+        ? json({
+            ...quality(rate(4, 12)),
+            reviewHit: rate(2, 6),
+          })
+        : url.includes('/signals')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals: [] })
+          : url.includes('/summary')
+            ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+            : json({ project: { id: 'a1', name: 'alpha' }, runs: [] }),
+    ),
+  )
+  render(
+    <MemoryRouter initialEntries={['/p/a1']}>
+      <Routes>
+        <Route path="/p/:id" element={<Project />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText('33%')).toBeTruthy()
+  expect(screen.getByText(/of 12 merged runs/)).toBeTruthy()
+  expect(screen.getByText(/waiting for data \(6\/10\)/)).toBeTruthy()
 })
