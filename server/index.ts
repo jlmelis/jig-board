@@ -1,20 +1,22 @@
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { createApp } from './app'
-import { loadRoots } from './config'
+import { loadDotEnv } from './env'
+import { chooseRoots } from './roots'
 
-const { roots, source, warning, configPath } = loadRoots(process.argv.slice(2), process.env)
-if (warning) console.warn(warning)
+const envWarning = loadDotEnv()
+if (envWarning) console.warn(envWarning)
+
+const { roots, source } = chooseRoots({ args: process.argv.slice(2), env: process.env })
 if (!roots.length) {
   console.warn(
-    `jig-board: no folders to scan. Pass them as arguments, set JIG_BOARD_ROOTS, or list them in ${configPath}.`,
+    'jig-board: no folders to scan. Pass them as arguments or set JIG_BOARD_ROOTS (see .env.example).',
   )
 } else {
-  const from = source === 'config file' ? configPath : source === 'arguments' ? 'arguments' : source
-  console.log(`jig-board: scanning ${roots.join(', ')} (from ${from})`)
+  console.log(`jig-board: scanning ${roots.join(', ')} (from ${source})`)
 }
 
-const app = createApp(roots, configPath)
+const app = createApp(roots)
 app.use('/*', serveStatic({ root: './dist' }))
 app.get('*', serveStatic({ path: './dist/index.html' }))
 
