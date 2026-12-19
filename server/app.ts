@@ -3,7 +3,7 @@ import type { Health, ProjectsResponse } from '../shared/types'
 import { listProjects } from './projects'
 import { expandHome } from './roots'
 
-export function createApp(roots: readonly string[], configPath: string): Hono {
+export function createApp(roots: readonly string[]): Hono {
   const expanded = roots.map((r) => expandHome(r))
   const app = new Hono()
   app.get('/api/health', (c) => {
@@ -13,7 +13,6 @@ export function createApp(roots: readonly string[], configPath: string): Hono {
   app.get('/api/projects', (c) => {
     const body: ProjectsResponse = {
       roots: [...expanded],
-      configPath,
       projects: listProjects(expanded),
     }
     return c.json(body)

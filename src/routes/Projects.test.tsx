@@ -32,7 +32,6 @@ it('lists projects with links, counts and errors', async () => {
   mount(
     ok({
       roots: ['/code'],
-      configPath: '/cfg/config.json',
       projects: [
         { id: 'a1', name: 'alpha', path: '/code/alpha', runs: 4, lastRunAt: recent },
         {
@@ -56,12 +55,11 @@ it('lists projects with links, counts and errors', async () => {
 })
 
 it('explains how to scan other folders when empty', async () => {
-  mount(ok({ roots: ['/code', '/work'], configPath: '/cfg/jig-board/config.json', projects: [] }))
+  mount(ok({ roots: ['/code', '/work'], projects: [] }))
   expect(await screen.findByText('No jig projects found')).toBeTruthy()
   expect(screen.getByText('/work')).toBeTruthy()
   expect(screen.getByText(/npm run dev:api/)).toBeTruthy()
-  expect(screen.getByText('/cfg/jig-board/config.json')).toBeTruthy()
-  expect(screen.getByText(/"roots"/)).toBeTruthy()
+  expect(screen.getByText('JIG_BOARD_ROOTS=~/code:~/work')).toBeTruthy()
 })
 
 it('shows an actionable error when the API fails', async () => {

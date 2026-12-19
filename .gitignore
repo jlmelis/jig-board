@@ -26,3 +26,6 @@ dist-ssr
 .jig/*
 !.jig/config.toml
 !.jig/Containerfile
+
+# Local settings (copy .env.example)
+.env
