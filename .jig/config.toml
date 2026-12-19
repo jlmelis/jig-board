@@ -2,7 +2,7 @@
 
 [project]
 base_branch = "main"
-default_profile = "claude-sonnet"   # builder; try -p deepseek on some intents to compare
+default_profile = "deepseek"   # builder; try -p deepseek on some intents to compare
 reviewer_profile = "claude-opus"    # holdout tests + advisory review
 max_rounds = 10
 max_cost_usd = 5.0
