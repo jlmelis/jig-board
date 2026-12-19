@@ -11,4 +11,4 @@ export type Project = {
   error?: string
 }
 
-export type ProjectsResponse = { roots: string[]; projects: Project[] }
+export type ProjectsResponse = { roots: string[]; configPath: string; projects: Project[] }

@@ -36,7 +36,20 @@ Or set `JIG_BOARD_ROOTS` to a colon-separated list:
 JIG_BOARD_ROOTS=~/code:~/work npm start
 ```
 
-Arguments win over the environment variable. jig-board finds a project when
+Or list them in `$XDG_CONFIG_HOME/jig-board/config.json` (`~/.config/jig-board/config.json`
+when `XDG_CONFIG_HOME` is unset), so `npm start` needs no arguments:
+
+```json
+{ "roots": ["~/repos", "~/work"] }
+```
+
+Precedence: arguments, else `JIG_BOARD_ROOTS`, else the config file. The first
+source that names at least one folder wins; sources are not merged. A leading `~`
+is expanded. A missing config file is fine; an invalid one prints a warning and
+jig-board starts with no folders. On start it logs which folders it scans and
+where they came from. `GET /api/projects` returns the file's path as `configPath`.
+
+jig-board finds a project when
 `.jig/jig.db` is in a root folder or up to two levels below it. It skips hidden
 folders, `node_modules` and symlinks.
 
