@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
-import type { Health, ProjectsResponse } from '../shared/types'
+import type { Health, ProjectsResponse, RunsResponse } from '../shared/types'
 import { listProjects } from './projects'
 import { expandHome } from './roots'
+import { parseLimit, readRuns } from './runs'
 
 export function createApp(roots: readonly string[]): Hono {
   const expanded = roots.map((r) => expandHome(r))
@@ -16,6 +17,22 @@ export function createApp(roots: readonly string[]): Hono {
       projects: listProjects(expanded),
     }
     return c.json(body)
+  })
+  app.get('/api/projects/:id/runs', (c) => {
+    const limit = parseLimit(c.req.query('limit'))
+    if (limit === null) {
+      return c.json({ error: 'limit must be a whole number from 1 to 500.' }, 400)
+    }
+    try {
+      const body: RunsResponse | null = readRuns(expanded, c.req.param('id'), limit)
+      if (body === null) {
+        return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+    }
   })
   return app
 }

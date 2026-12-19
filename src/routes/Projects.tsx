@@ -1,34 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { Project, ProjectsResponse } from '../../shared/types'
+import { getJson } from '../lib/api'
 import { formatExact, formatRelative } from '../lib/format'
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; data: ProjectsResponse }
-
-async function loadProjects(): Promise<ProjectsResponse> {
-  let res: Response
-  try {
-    res = await fetch('/api/projects')
-  } catch {
-    throw new Error('Could not reach the jig-board API. Check that it is running, then reload.')
-  }
-  if (!res.ok) {
-    let detail = `status ${res.status}`
-    try {
-      const body: unknown = await res.json()
-      if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
-        detail = body.error
-      }
-    } catch {
-      // Keep the status text.
-    }
-    throw new Error(`Could not load projects (${detail}). Reload to try again.`)
-  }
-  return (await res.json()) as ProjectsResponse
-}
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
@@ -123,7 +102,7 @@ export default function Projects() {
 
   useEffect(() => {
     let cancelled = false
-    loadProjects().then(
+    getJson<ProjectsResponse>('/api/projects', 'projects').then(
       (data) => {
         if (!cancelled) setState({ status: 'ready', data })
       },

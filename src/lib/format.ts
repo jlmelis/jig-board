@@ -27,3 +27,8 @@ export function formatExact(iso: string | null): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
 }
+
+/** Dollars with two decimals; `—` when unknown. */
+export function formatCost(usd: number | null): string {
+  return usd === null ? '—' : '$' + usd.toFixed(2)
+}

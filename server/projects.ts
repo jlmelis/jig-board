@@ -3,7 +3,7 @@ import { basename, join } from 'node:path'
 import type { Project } from '../shared/types'
 import { findProjectFolders } from './scan'
 
-function projectId(path: string): string {
+export function projectId(path: string): string {
   return Buffer.from(path).toString('base64url')
 }
 
