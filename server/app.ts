@@ -4,12 +4,14 @@ import type {
   ProjectsResponse,
   RunDetailResponse,
   RunsResponse,
+  SignalsResponse,
   SummaryResponse,
 } from '../shared/types'
 import { listProjects } from './projects'
 import { expandHome } from './roots'
 import { readRunDetail } from './run-detail'
 import { parseLimit, readRuns } from './runs'
+import { readSignals } from './signals'
 import { parseWindow, readSummary } from './summary'
 
 export function createApp(roots: readonly string[]): Hono {
@@ -67,6 +69,22 @@ export function createApp(roots: readonly string[]): Hono {
     }
     try {
       const body: SummaryResponse | null = readSummary(expanded, c.req.param('id'), window)
+      if (body === null) {
+        return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+    }
+  })
+  app.get('/api/projects/:id/signals', (c) => {
+    const window = parseWindow(c.req.query('window'))
+    if (window === null) {
+      return c.json({ error: 'window must be a whole number from 1 to 500.' }, 400)
+    }
+    try {
+      const body: SignalsResponse | null = readSignals(expanded, c.req.param('id'), window)
       if (body === null) {
         return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
       }

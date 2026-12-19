@@ -68,3 +68,23 @@ export type RunDetailResponse = {
   findings: Finding[]
   intent: string
 }
+
+type SignalState = 'fire' | 'ok' | 'wait'
+
+export type Signal = {
+  key: string
+  hits: number
+  samples: number
+  value: number | null
+  threshold: number
+  minSamples: number
+  state: SignalState
+  advice: string
+  subject?: string
+}
+
+export type SignalsResponse = {
+  project: { id: string; name: string }
+  window: number
+  signals: Signal[]
+}
