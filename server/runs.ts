@@ -15,8 +15,9 @@ export function parseLimit(raw: string | undefined): number | null {
   return n >= 1 && n <= MAX_LIMIT ? n : null
 }
 
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+export const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+export const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null
 const iso = (v: unknown): string | null => {
   const t = num(v)
   if (t === null) return null
@@ -25,7 +26,7 @@ const iso = (v: unknown): string | null => {
 }
 
 /** Validates one database row; null when it has no usable id. */
-function toRun(r: Record<string, unknown>): Run | null {
+export function toRun(r: Record<string, unknown>): Run | null {
   const id = num(r.id)
   if (id === null) return null
   return {

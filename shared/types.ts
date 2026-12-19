@@ -45,3 +45,26 @@ export type SummaryResponse = {
   window: number
   profiles: ProfileSummary[]
 }
+
+type GateResult = { name: string; kind: string; passed: boolean; durationSec: number }
+
+export type RoundDetail = {
+  round: number
+  agentSec: number
+  agentRc: number
+  timedOut: boolean
+  gates: GateResult[]
+}
+
+export type Holdout = { tests: number; failures: number; errors: number; retried: boolean }
+
+export type Finding = { file: string; line: number | null; severity: string; note: string }
+
+export type RunDetailResponse = {
+  project: { id: string; name: string }
+  run: Run
+  rounds: RoundDetail[]
+  holdout: Holdout | null
+  findings: Finding[]
+  intent: string
+}

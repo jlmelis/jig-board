@@ -1,7 +1,14 @@
 import { Hono } from 'hono'
-import type { Health, ProjectsResponse, RunsResponse, SummaryResponse } from '../shared/types'
+import type {
+  Health,
+  ProjectsResponse,
+  RunDetailResponse,
+  RunsResponse,
+  SummaryResponse,
+} from '../shared/types'
 import { listProjects } from './projects'
 import { expandHome } from './roots'
+import { readRunDetail } from './run-detail'
 import { parseLimit, readRuns } from './runs'
 import { parseWindow, readSummary } from './summary'
 
@@ -28,6 +35,24 @@ export function createApp(roots: readonly string[]): Hono {
       const body: RunsResponse | null = readRuns(expanded, c.req.param('id'), limit)
       if (body === null) {
         return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
+    }
+  })
+  app.get('/api/projects/:id/runs/:runId', (c) => {
+    const runId = c.req.param('runId')
+    try {
+      const body: RunDetailResponse | null = /^\d+$/.test(runId)
+        ? readRunDetail(expanded, c.req.param('id'), Number(runId))
+        : null
+      if (body === null) {
+        return c.json(
+          { error: 'Unknown project or run. Go back to the runs list and pick one.' },
+          404,
+        )
       }
       return c.json(body)
     } catch (e) {
