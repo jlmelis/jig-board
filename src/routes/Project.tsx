@@ -1,34 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import type { ProjectsResponse, Run, RunsResponse } from '../../shared/types'
+import type { Run, RunsResponse } from '../../shared/types'
+import { getJson } from '../lib/api'
 import { formatCost, formatExact, formatRelative } from '../lib/format'
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; name: string | null; runs: Run[] }
-
-async function getJson<T>(url: string, what: string): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(url)
-  } catch {
-    throw new Error('Could not reach the jig-board API. Check that it is running, then reload.')
-  }
-  if (!res.ok) {
-    let detail = `status ${res.status}`
-    try {
-      const body: unknown = await res.json()
-      if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
-        detail = body.error
-      }
-    } catch {
-      // Keep the status text.
-    }
-    throw new Error(`Could not load ${what} (${detail}). Reload to try again.`)
-  }
-  return (await res.json()) as T
-}
+  | { status: 'ready'; name: string; runs: Run[] }
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
@@ -96,7 +75,7 @@ function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
               <td className="px-4 py-2 whitespace-nowrap">{r.profile}</td>
               <td className="px-4 py-2 text-right tabular-nums">{formatCost(r.costUsd)}</td>
               <td className="px-4 py-2 whitespace-nowrap text-muted">
-                <time dateTime={r.startedAt} title={formatExact(r.startedAt)}>
+                <time dateTime={r.startedAt ?? undefined} title={formatExact(r.startedAt)}>
                   {formatRelative(r.startedAt)}
                 </time>
               </td>
@@ -118,14 +97,9 @@ function ProjectView({ id }: { id: string }) {
 
   useEffect(() => {
     let cancelled = false
-    const runs = getJson<RunsResponse>(`/api/projects/${encodeURIComponent(id)}/runs`, 'runs')
-    const name = getJson<ProjectsResponse>('/api/projects', 'projects').then(
-      (d) => d.projects.find((p) => p.id === id)?.name ?? null,
-      () => null,
-    )
-    Promise.all([runs, name]).then(
-      ([r, n]) => {
-        if (!cancelled) setState({ status: 'ready', name: n, runs: r.runs })
+    getJson<RunsResponse>(`/api/projects/${encodeURIComponent(id)}/runs`, 'runs').then(
+      (r) => {
+        if (!cancelled) setState({ status: 'ready', name: r.project.name, runs: r.runs })
       },
       (e: unknown) => {
         if (!cancelled) {
@@ -144,7 +118,7 @@ function ProjectView({ id }: { id: string }) {
         ← Projects
       </Link>
       <h1 className="mt-2 text-xl font-semibold tracking-tight">
-        {state.status === 'ready' ? (state.name ?? 'Project') : 'Project'}
+        {state.status === 'ready' ? state.name : 'Project'}
       </h1>
       <div className="mt-4">
         {state.status === 'loading' && <Skeleton />}

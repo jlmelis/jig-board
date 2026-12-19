@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -36,7 +36,9 @@ it('lists runs newest first with null for unknowns', async () => {
   const id = await projectId(app)
   const res = await app.request(`/api/projects/${id}/runs`)
   expect(res.status).toBe(200)
-  const { runs } = (await res.json()) as RunsResponse
+  const body = (await res.json()) as RunsResponse
+  expect(body.project).toEqual({ id, name: 'proj' })
+  const { runs } = body
   expect(runs.map((r) => r.title)).toEqual(['third', 'second', 'first'])
   expect(runs[1]).toEqual({
     id: 2,
@@ -77,5 +79,65 @@ it('returns 404 for an unknown project', async () => {
   const { app } = setup()
   const res = await app.request('/api/projects/nope/runs')
   expect(res.status).toBe(404)
+  expect(await res.json()).toHaveProperty('error')
+})
+
+function projectWith(fill: (db: Database.Database) => void): {
+  app: ReturnType<typeof createApp>
+  root: string
+} {
+  const root = mkdtempSync(join(tmpdir(), 'board-runs-'))
+  const dir = join(root, 'proj')
+  mkdirSync(join(dir, '.jig'), { recursive: true })
+  const db = new Database(join(dir, '.jig', 'jig.db'))
+  fill(db)
+  db.close()
+  return { app: createApp([root]), root }
+}
+
+const insertSql = `INSERT INTO runs (intent_title, intent_digest, intent_text, has_checks, profile,
+  started_at, finished_at) VALUES ('t', 'd', 'x', 0, 'p', ?, ?)`
+
+it('defaults to 50 runs and accepts limit=500', async () => {
+  const { app } = projectWith((db) => {
+    db.exec(schema)
+    const ins = db.prepare(insertSql)
+    for (let i = 1; i <= 60; i++) ins.run(i, null)
+  })
+  const id = await projectId(app)
+  const dflt = (await (await app.request(`/api/projects/${id}/runs`)).json()) as RunsResponse
+  expect(dflt.runs).toHaveLength(50)
+  const max = await app.request(`/api/projects/${id}/runs?limit=500`)
+  expect(max.status).toBe(200)
+  expect(((await max.json()) as RunsResponse).runs).toHaveLength(60)
+})
+
+it('maps unusable times to null instead of failing', async () => {
+  const { app } = projectWith((db) => {
+    db.exec(schema)
+    db.prepare(insertSql).run('not a time', 'also bad')
+  })
+  const id = await projectId(app)
+  const res = await app.request(`/api/projects/${id}/runs`)
+  expect(res.status).toBe(200)
+  const { runs } = (await res.json()) as RunsResponse
+  expect(runs[0]).toMatchObject({ startedAt: null, finishedAt: null })
+})
+
+it('reports an unreadable database as a JSON error', async () => {
+  const { app, root } = projectWith((db) => db.exec(schema))
+  const id = await projectId(app)
+  writeFileSync(join(root, 'proj', '.jig', 'jig.db'), 'not a database')
+  const res = await app.request(`/api/projects/${id}/runs`)
+  expect(res.status).toBe(500)
+  const body = (await res.json()) as { error: string }
+  expect(body.error).toContain("Could not read this project's jig database")
+})
+
+it('reports a database without a runs table as a JSON error', async () => {
+  const { app } = projectWith((db) => db.exec('CREATE TABLE other (x)'))
+  const id = await projectId(app)
+  const res = await app.request(`/api/projects/${id}/runs`)
+  expect(res.status).toBe(500)
   expect(await res.json()).toHaveProperty('error')
 })

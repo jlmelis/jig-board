@@ -20,12 +20,16 @@ export function createApp(roots: readonly string[]): Hono {
     if (limit === null) {
       return c.json({ error: 'limit must be a whole number from 1 to 500.' }, 400)
     }
-    const runs = readRuns(expanded, c.req.param('id'), limit)
-    if (runs === null) {
-      return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+    try {
+      const body: RunsResponse | null = readRuns(expanded, c.req.param('id'), limit)
+      if (body === null) {
+        return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      return c.json({ error: `Could not read this project's jig database: ${message}` }, 500)
     }
-    const body: RunsResponse = { runs }
-    return c.json(body)
   })
   return app
 }

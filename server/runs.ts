@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
-import { join } from 'node:path'
-import type { Run } from '../shared/types'
+import { basename, join } from 'node:path'
+import type { Run, RunsResponse } from '../shared/types'
 import { projectId } from './projects'
 import { findProjectFolders } from './scan'
 
@@ -15,43 +15,40 @@ export function parseLimit(raw: string | undefined): number | null {
   return n >= 1 && n <= MAX_LIMIT ? n : null
 }
 
-type Row = {
-  id: number
-  intent_title: string
-  outcome: string | null
-  rounds: number
-  profile: string
-  reviewer_profile: string | null
-  tester_profile: string | null
-  cost_usd: number | null
-  started_at: number
-  finished_at: number | null
-  pr_url: string | null
-  pr_state: string | null
+const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const iso = (v: unknown): string | null => {
+  const t = num(v)
+  if (t === null) return null
+  const d = new Date(t * 1000)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
-const iso = (t: number | null): string | null =>
-  t === null ? null : new Date(t * 1000).toISOString()
-
-function toRun(r: Row): Run {
+/** Validates one database row; null when it has no usable id. */
+function toRun(r: Record<string, unknown>): Run | null {
+  const id = num(r.id)
+  if (id === null) return null
   return {
-    id: r.id,
-    title: r.intent_title,
-    outcome: r.outcome,
-    rounds: r.rounds,
-    profile: r.profile,
-    reviewerProfile: r.reviewer_profile,
-    testerProfile: r.tester_profile,
-    costUsd: r.cost_usd,
-    startedAt: new Date(r.started_at * 1000).toISOString(),
+    id,
+    title: str(r.intent_title) ?? '',
+    outcome: str(r.outcome),
+    rounds: num(r.rounds) ?? 0,
+    profile: str(r.profile) ?? '',
+    reviewerProfile: str(r.reviewer_profile),
+    testerProfile: str(r.tester_profile),
+    costUsd: num(r.cost_usd),
+    startedAt: iso(r.started_at),
     finishedAt: iso(r.finished_at),
-    prUrl: r.pr_url,
-    prState: r.pr_state,
+    prUrl: str(r.pr_url),
+    prState: str(r.pr_state),
   }
 }
 
-/** Newest-first runs of a project; null when the id matches no scanned project. */
-export function readRuns(roots: readonly string[], id: string, limit: number): Run[] | null {
+/**
+ * Newest-first runs of a project; null when the id matches no scanned project.
+ * Throws when the database cannot be read.
+ */
+export function readRuns(roots: readonly string[], id: string, limit: number): RunsResponse | null {
   const path = findProjectFolders(roots).find((p) => projectId(p) === id)
   if (path === undefined) return null
   const db = new Database(join(path, '.jig', 'jig.db'), { readonly: true, fileMustExist: true })
@@ -62,8 +59,9 @@ export function readRuns(roots: readonly string[], id: string, limit: number): R
                 cost_usd, started_at, finished_at, pr_url, pr_state
          FROM runs ORDER BY started_at DESC, id DESC LIMIT ?`,
       )
-      .all(limit) as Row[]
-    return rows.map(toRun)
+      .all(limit) as Record<string, unknown>[]
+    const runs = rows.map(toRun).filter((r): r is Run => r !== null)
+    return { project: { id, name: basename(path) }, runs }
   } finally {
     db.close()
   }

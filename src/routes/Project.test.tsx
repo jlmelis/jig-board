@@ -30,34 +30,50 @@ it('formats cost', () => {
 })
 
 it('shows the project name and a table of runs linking to details', async () => {
-  mount((url) =>
-    url === '/api/projects'
-      ? json({ roots: [], projects: [{ id: 'a1', name: 'alpha', path: '/x', runs: 1 }] })
-      : json({
-          runs: [
-            {
-              id: 7,
-              title: 'Add widgets',
-              outcome: null,
-              rounds: 3,
-              profile: 'fast',
-              reviewerProfile: null,
-              testerProfile: null,
-              costUsd: null,
-              startedAt: new Date().toISOString(),
-              finishedAt: null,
-              prUrl: null,
-              prState: null,
-            },
-          ],
-        }),
+  mount(() =>
+    json({
+      project: { id: 'a1', name: 'alpha' },
+      runs: [
+        {
+          id: 7,
+          title: 'Add widgets',
+          outcome: null,
+          rounds: 3,
+          profile: 'fast',
+          reviewerProfile: null,
+          testerProfile: null,
+          costUsd: null,
+          startedAt: new Date().toISOString(),
+          finishedAt: null,
+          prUrl: null,
+          prState: null,
+        },
+        {
+          id: 6,
+          title: 'Fix bug',
+          outcome: 'merged',
+          rounds: 1,
+          profile: 'slow',
+          reviewerProfile: null,
+          testerProfile: null,
+          costUsd: 1.5,
+          startedAt: null,
+          finishedAt: null,
+          prUrl: null,
+          prState: null,
+        },
+      ],
+    }),
   )
   expect(screen.getByLabelText('Loading runs')).toBeTruthy()
   const link = await screen.findByRole('link', { name: 'Add widgets' })
   expect(link.getAttribute('href')).toBe('/p/a1/runs/7')
   expect(screen.getByRole('heading', { name: 'alpha' })).toBeTruthy()
   expect(screen.getByText('fast')).toBeTruthy()
-  expect(screen.getByText('—')).toBeTruthy()
+  const cost = screen.getByText('$1.50')
+  expect(cost.className).toContain('text-right')
+  expect(screen.getByText('3').className).toContain('text-right')
+  expect(screen.getByText('#7').className).toContain('text-right')
 })
 
 it('says what went wrong on error', async () => {

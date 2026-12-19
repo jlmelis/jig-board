@@ -22,10 +22,10 @@ export type Run = {
   reviewerProfile: string | null
   testerProfile: string | null
   costUsd: number | null
-  startedAt: string
+  startedAt: string | null
   finishedAt: string | null
   prUrl: string | null
   prState: string | null
 }
 
-export type RunsResponse = { runs: Run[] }
+export type RunsResponse = { project: { id: string; name: string }; runs: Run[] }
