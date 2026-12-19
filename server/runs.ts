@@ -36,7 +36,6 @@ export function toRun(r: Record<string, unknown>): Run | null {
     rounds: num(r.rounds) ?? 0,
     profile: str(r.profile) ?? '',
     reviewerProfile: str(r.reviewer_profile),
-    testerProfile: str(r.tester_profile),
     costUsd: num(r.cost_usd),
     startedAt: iso(r.started_at),
     finishedAt: iso(r.finished_at),
@@ -55,11 +54,8 @@ export function readRuns(roots: readonly string[], id: string, limit: number): R
   const db = new Database(join(path, '.jig', 'jig.db'), { readonly: true, fileMustExist: true })
   try {
     const rows = db
-      .prepare(
-        `SELECT id, intent_title, outcome, rounds, profile, reviewer_profile, tester_profile,
-                cost_usd, started_at, finished_at, pr_url, pr_state
-         FROM runs ORDER BY started_at DESC, id DESC LIMIT ?`,
-      )
+      // SELECT *: jig databases of other versions have different columns; a missing one reads as null.
+      .prepare('SELECT * FROM runs ORDER BY started_at DESC, id DESC LIMIT ?')
       .all(limit) as Record<string, unknown>[]
     const runs = rows.map(toRun).filter((r): r is Run => r !== null)
     return { project: { id, name: basename(path) }, runs }

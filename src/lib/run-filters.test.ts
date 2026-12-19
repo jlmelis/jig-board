@@ -9,7 +9,6 @@ const run = (id: number, title: string, profile: string, outcome: string | null)
   rounds: 1,
   profile,
   reviewerProfile: null,
-  testerProfile: null,
   costUsd: null,
   startedAt: null,
   finishedAt: null,

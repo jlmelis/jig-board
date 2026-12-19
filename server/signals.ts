@@ -13,8 +13,6 @@ function toRow(r: Record<string, unknown>): SignalRow | null {
     outcome: r.outcome,
     hasChecks: num(r.has_checks) === 1,
     vacuousChecks: num(r.vacuous_checks) ?? 0,
-    testEdits: num(r.test_edits) ?? 0,
-    testerProfile: typeof r.tester_profile === 'string' ? r.tester_profile : null,
     holdoutTests: num(r.holdout_tests),
     holdoutErrors: num(r.holdout_errors),
     holdoutRetried: num(r.holdout_retried) === 1,
@@ -38,11 +36,8 @@ export function readSignals(
   const db = new Database(join(path, '.jig', 'jig.db'), { readonly: true, fileMustExist: true })
   try {
     const raw = db
-      .prepare(
-        `SELECT id, outcome, has_checks, vacuous_checks, test_edits, tester_profile,
-           holdout_tests, holdout_errors, holdout_retried, review_hit, pr_state, hand_edit_lines
-         FROM runs WHERE outcome IS NOT NULL ORDER BY id DESC LIMIT ?`,
-      )
+      // SELECT *: columns that this jig version lacks read as null.
+      .prepare('SELECT * FROM runs WHERE outcome IS NOT NULL ORDER BY id DESC LIMIT ?')
       .all(window) as Record<string, unknown>[]
     const ids = raw.map((r) => num(r.id)).filter((n): n is number => n !== null)
     const gates = db

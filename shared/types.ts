@@ -20,7 +20,6 @@ export type Run = {
   rounds: number
   profile: string
   reviewerProfile: string | null
-  testerProfile: string | null
   costUsd: number | null
   startedAt: string | null
   finishedAt: string | null
@@ -58,7 +57,17 @@ export type RoundDetail = {
 
 export type Holdout = { tests: number; failures: number; errors: number; retried: boolean }
 
-export type Finding = { file: string; line: number | null; severity: string; note: string }
+export type Finding = {
+  file: string
+  line: number | null
+  severity: string
+  note: string
+  /** Review pass the finding came from, 1 for databases without passes. */
+  pass: number
+}
+
+/** A holdout test the reviewer withdrew: `file` is the test name, `note` the reason. */
+export type Withdrawal = { file: string; note: string }
 
 export type RunDetailResponse = {
   project: { id: string; name: string }
@@ -66,6 +75,7 @@ export type RunDetailResponse = {
   rounds: RoundDetail[]
   holdout: Holdout | null
   findings: Finding[]
+  withdrawals: Withdrawal[]
   intent: string
 }
 
