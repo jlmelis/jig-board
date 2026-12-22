@@ -24,12 +24,17 @@ const roleRank = (role: string): number => {
   return i === -1 ? ROLE_ORDER.length : i
 }
 
+/** Code-point string order, like Python's plain string comparison. */
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
 function compareRoles(a: UsageRole, b: UsageRole): number {
   const ra = roleRank(a.role)
   const rb = roleRank(b.role)
   if (ra !== rb) return ra - rb
   if (ra === ROLE_ORDER.length) {
-    const byRole = a.role.localeCompare(b.role)
+    const byRole = compareStrings(a.role, b.role)
     if (byRole !== 0) return byRole
   }
   if (a.totalCost !== null && b.totalCost === null) return -1
@@ -37,7 +42,7 @@ function compareRoles(a: UsageRole, b: UsageRole): number {
   if (a.totalCost !== null && b.totalCost !== null && a.totalCost !== b.totalCost) {
     return b.totalCost - a.totalCost
   }
-  return (a.model ?? '').localeCompare(b.model ?? '')
+  return compareStrings(a.model ?? '', b.model ?? '')
 }
 
 /** One entry per (role, model) in jig's stats order, with shares of the window's known cost. */

@@ -3,7 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import type { ProjectsResponse, RunsResponse, UsageResponse } from '../shared/types'
+import type {
+  ProjectsResponse,
+  RunDetailResponse,
+  RunsResponse,
+  UsageResponse,
+} from '../shared/types'
 import { createApp } from './app'
 import { summarizeUsage, type UsageRow } from './usage'
 
@@ -51,6 +56,21 @@ it('orders known costs before unknown and higher totals first', () => {
     usageRow({ role: 'build', model: 'high', costUsd: 3 }),
   ])
   expect(roles.map((r) => r.model)).toEqual(['high', 'low', 'none'])
+})
+
+it('orders roles and models by code point, not locale', () => {
+  const roles = summarizeUsage([
+    usageRow({ role: 'Zeta', model: 'm' }),
+    usageRow({ role: 'alpha', model: 'm' }),
+    usageRow({ role: 'build', model: 'haiku' }),
+    usageRow({ role: 'build', model: 'Opus' }),
+  ])
+  expect(roles.map((r) => [r.role, r.model])).toEqual([
+    ['build', 'Opus'],
+    ['build', 'haiku'],
+    ['Zeta', 'm'],
+    ['alpha', 'm'],
+  ])
 })
 
 function setup(): { root: string; dir: string; app: ReturnType<typeof createApp> } {
@@ -132,6 +152,10 @@ it('serves usage by role for the window and includes role costs on runs', async 
     holdout: 0.5,
     review: null,
   })
+  const detail = (await (
+    await app.request(`/api/projects/${id}/runs/1`)
+  ).json()) as RunDetailResponse
+  expect(detail.run.roleCosts).toEqual({ build: 1, fix: 0.5, holdout: null, review: null })
 })
 
 it('validates window and project, and handles older databases without usage', async () => {

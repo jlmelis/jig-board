@@ -27,10 +27,7 @@ const iso = (v: unknown): string | null => {
 }
 
 /** Validates one database row; null when it has no usable id. */
-export function toRun(
-  r: Record<string, unknown>,
-  roleCosts: RoleCosts = emptyRoleCosts(),
-): Run | null {
+export function toRun(r: Record<string, unknown>, roleCosts: RoleCosts): Run | null {
   const id = num(r.id)
   if (id === null) return null
   return {
@@ -62,14 +59,14 @@ export function readRuns(roots: readonly string[], id: string, limit: number): R
       // SELECT *: jig databases of other versions have different columns; a missing one reads as null.
       .prepare('SELECT * FROM runs ORDER BY started_at DESC, id DESC LIMIT ?')
       .all(limit) as Record<string, unknown>[]
-    const runs = rows.map((r) => toRun(r)).filter((r): r is Run => r !== null)
-    const roleCosts = readRoleCosts(
-      db,
-      runs.map((r) => r.id),
-    )
-    for (const run of runs) {
-      run.roleCosts = roleCosts.get(run.id) ?? run.roleCosts
-    }
+    const ids = rows.map((r) => num(r.id)).filter((n): n is number => n !== null)
+    const roleCosts = readRoleCosts(db, ids)
+    const runs = rows
+      .map((r) => {
+        const id = num(r.id)
+        return id === null ? null : toRun(r, roleCosts.get(id) ?? emptyRoleCosts())
+      })
+      .filter((r): r is Run => r !== null)
     return { project: { id, name: basename(path) }, runs }
   } finally {
     db.close()
