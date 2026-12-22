@@ -40,6 +40,7 @@ const detail: RunDetailResponse = {
     profile: 'fast',
     reviewerProfile: null,
     costUsd: null,
+    roleCosts: { build: null, fix: null, holdout: null, review: null },
     startedAt: null,
     finishedAt: null,
     prUrl: 'http://pr/7',

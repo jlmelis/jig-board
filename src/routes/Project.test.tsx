@@ -10,13 +10,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mount(fetchImpl: (url: string) => Promise<unknown>, signals: unknown[] = []) {
+function mount(
+  fetchImpl: (url: string) => Promise<unknown>,
+  signals: unknown[] = [],
+  roles: unknown[] = [],
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) =>
       url.includes('/signals?window=30')
         ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals })
-        : fetchImpl(url),
+        : url.includes('/usage?window=30')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, roles })
+          : fetchImpl(url),
     ),
   )
   render(
@@ -51,6 +57,7 @@ it('shows the project name and a table of runs linking to details', async () => 
               profile: 'fast',
               reviewerProfile: null,
               costUsd: null,
+              roleCosts: { build: null, fix: null, holdout: null, review: null },
               startedAt: new Date().toISOString(),
               finishedAt: null,
               prUrl: null,
@@ -64,6 +71,7 @@ it('shows the project name and a table of runs linking to details', async () => 
               profile: 'slow',
               reviewerProfile: null,
               costUsd: 1.5,
+              roleCosts: { build: 1, fix: null, holdout: 0.5, review: null },
               startedAt: null,
               finishedAt: null,
               prUrl: null,
@@ -149,6 +157,95 @@ it('lists firing signals first with advice, then ok, then waiting as samples/min
   expect(order.every((i) => i >= 0)).toBe(true)
 })
 
+it('shows cost by role in jig order with shares and an empty state', async () => {
+  const roles = [
+    {
+      role: 'build',
+      model: 'm1',
+      calls: 2,
+      runs: 2,
+      medianInputTokens: 150,
+      medianOutputTokens: 15,
+      totalCost: 3,
+      medianCostPerRun: 1.5,
+      costShare: 0.75,
+    },
+    {
+      role: 'fix',
+      model: null,
+      calls: 1,
+      runs: 1,
+      medianInputTokens: 300,
+      medianOutputTokens: 30,
+      totalCost: 0.5,
+      medianCostPerRun: 0.5,
+      costShare: 0.125,
+    },
+  ]
+  mount(
+    (url) =>
+      url.includes('/summary')
+        ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+        : json({ project: { id: 'a1', name: 'alpha' }, runs: [] }),
+    [],
+    roles,
+  )
+  expect(await screen.findByRole('heading', { name: 'Cost by role' })).toBeTruthy()
+  const table = await screen.findByRole('table')
+  const rows = screen.getAllByRole('row')
+  expect(rows[1]?.textContent).toContain('build')
+  expect(rows[1]?.textContent).toContain('150 / 15')
+  expect(rows[1]?.textContent).toContain('$3.00')
+  expect(rows[1]?.textContent).toContain('75.0%')
+  expect(rows[2]?.textContent).toContain('—')
+  expect(rows[2]?.textContent).toContain('12.5%')
+  expect(table).toBeTruthy()
+})
+
+it('shows the empty cost-by-role message when there are no usage rows', async () => {
+  mount((url) =>
+    url.includes('/summary')
+      ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+      : json({ project: { id: 'a1', name: 'alpha' }, runs: [] }),
+  )
+  expect(
+    await screen.findByText('No cost by role yet: update jig, and new runs will record it'),
+  ).toBeTruthy()
+})
+
+it('shows a cost column per role in the runs table, with dashes when missing', async () => {
+  mount((url) =>
+    url.includes('/summary')
+      ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+      : json({
+          project: { id: 'a1', name: 'alpha' },
+          runs: [
+            {
+              id: 7,
+              title: 'Add widgets',
+              outcome: null,
+              rounds: 1,
+              profile: 'fast',
+              reviewerProfile: null,
+              costUsd: 2,
+              roleCosts: { build: 1.25, fix: null, holdout: 0.5, review: null },
+              startedAt: null,
+              finishedAt: null,
+              prUrl: null,
+              prState: null,
+            },
+          ],
+        }),
+  )
+  await screen.findByRole('link', { name: 'Add widgets' })
+  const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+  const cost = headers.indexOf('Cost')
+  expect(headers.slice(cost + 1, cost + 5)).toEqual(['build', 'fix', 'holdout', 'review'])
+  expect(screen.getByText('$1.25')).toBeTruthy()
+  expect(screen.getByText('$0.50')).toBeTruthy()
+  expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+})
+
 it('filters the table from the URL and the controls, leaving the rest alone', async () => {
   const mk = (id: number, title: string, profile: string, outcome: string | null) => ({
     id,
@@ -158,6 +255,7 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
     profile,
     reviewerProfile: null,
     costUsd: null,
+    roleCosts: { build: null, fix: null, holdout: null, review: null },
     startedAt: null,
     finishedAt: null,
     prUrl: null,
@@ -168,16 +266,18 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
     vi.fn((url: string) =>
       url.includes('/signals')
         ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals: [] })
-        : url.includes('/summary')
-          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
-          : json({
-              project: { id: 'a1', name: 'alpha' },
-              runs: [
-                mk(1, 'Add widgets', 'fast', 'published'),
-                mk(2, 'Fix bug', 'slow', 'timeout'),
-                mk(3, 'Widget polish', 'slow', 'published'),
-              ],
-            }),
+        : url.includes('/usage')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, roles: [] })
+          : url.includes('/summary')
+            ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+            : json({
+                project: { id: 'a1', name: 'alpha' },
+                runs: [
+                  mk(1, 'Add widgets', 'fast', 'published'),
+                  mk(2, 'Fix bug', 'slow', 'timeout'),
+                  mk(3, 'Widget polish', 'slow', 'published'),
+                ],
+              }),
     ),
   )
   render(

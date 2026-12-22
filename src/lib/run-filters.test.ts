@@ -10,6 +10,7 @@ const run = (id: number, title: string, profile: string, outcome: string | null)
   profile,
   reviewerProfile: null,
   costUsd: null,
+  roleCosts: { build: null, fix: null, holdout: null, review: null },
   startedAt: null,
   finishedAt: null,
   prUrl: null,

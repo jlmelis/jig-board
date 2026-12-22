@@ -7,6 +7,7 @@ import type {
   RunsResponse,
   SignalsResponse,
   SummaryResponse,
+  UsageResponse,
 } from '../shared/types'
 import { readCosts } from './costs'
 import { describeDbError } from './db-errors'
@@ -16,6 +17,7 @@ import { readRunDetail } from './run-detail'
 import { parseLimit, readRuns } from './runs'
 import { readSignals } from './signals'
 import { parseWindow, readSummary } from './summary'
+import { readUsage } from './usage'
 
 export function createApp(roots: readonly string[]): Hono {
   const expanded = roots.map((r) => expandHome(r))
@@ -72,6 +74,22 @@ export function createApp(roots: readonly string[]): Hono {
     }
     try {
       const body: SummaryResponse | null = readSummary(expanded, c.req.param('id'), window)
+      if (body === null) {
+        return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
+      }
+      return c.json(body)
+    } catch (e) {
+      const failure = describeDbError(e)
+      return c.json({ error: failure.message }, failure.status)
+    }
+  })
+  app.get('/api/projects/:id/usage', (c) => {
+    const window = parseWindow(c.req.query('window'))
+    if (window === null) {
+      return c.json({ error: 'window must be a whole number from 1 to 500.' }, 400)
+    }
+    try {
+      const body: UsageResponse | null = readUsage(expanded, c.req.param('id'), window)
       if (body === null) {
         return c.json({ error: 'Unknown project. Go back to the projects list and pick one.' }, 404)
       }

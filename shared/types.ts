@@ -13,6 +13,13 @@ export type Project = {
 
 export type ProjectsResponse = { roots: string[]; projects: Project[] }
 
+export type RoleCosts = {
+  build: number | null
+  fix: number | null
+  holdout: number | null
+  review: number | null
+}
+
 export type Run = {
   id: number
   title: string
@@ -21,6 +28,7 @@ export type Run = {
   profile: string
   reviewerProfile: string | null
   costUsd: number | null
+  roleCosts: RoleCosts
   startedAt: string | null
   finishedAt: string | null
   prUrl: string | null
@@ -43,6 +51,24 @@ export type SummaryResponse = {
   project: { id: string; name: string }
   window: number
   profiles: ProfileSummary[]
+}
+
+export type UsageRole = {
+  role: string
+  model: string | null
+  calls: number
+  runs: number
+  medianInputTokens: number | null
+  medianOutputTokens: number | null
+  totalCost: number | null
+  medianCostPerRun: number | null
+  costShare: number | null
+}
+
+export type UsageResponse = {
+  project: { id: string; name: string }
+  window: number
+  roles: UsageRole[]
 }
 
 type GateResult = { name: string; kind: string; passed: boolean; durationSec: number }

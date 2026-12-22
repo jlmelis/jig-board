@@ -70,6 +70,23 @@ when samples >= min samples otherwise, and **wait** when samples < min samples.
 | `hand_edit`       | 30%       | 10          | You hand-fix many merged PRs: the gates miss real problems. Add stronger checks.                                                                                           |
 | `closed_unmerged` | 20%       | 10          | Many PRs are thrown away. Compare their intents with merged ones to see what is unclear.                                                                                   |
 
+## Usage by role
+
+Source: jig's `src/jig/stats.py`. Rows are the `usage` rows of runs in the window.
+Roles, in this order: `build`, `fix`, `holdout`, `review`. One entry per
+(`role`, `model`); `model` may be null.
+
+- **calls**: rows. **runs**: distinct `run_id`.
+- **medianInputTokens** / **medianOutputTokens**: median over the rows.
+- **totalCost**: sum of non-null `cost_usd`; null when none is known.
+- **medianCostPerRun**: sum the non-null costs per run, then take the median over
+  those runs; null when there are none.
+- **costShare**: totalCost / the sum of every known cost in the window; null when
+  totalCost is null or that sum is 0.
+- Order: by role as above (roles jig does not know go last, by role name), then
+  known costs before unknown, then total cost high to low, then model name.
+- **Per-run role cost**: `SUM(cost_usd)` grouped by `run_id, role`.
+
 ## Older and newer databases
 
 A column an older database lacks reads as null, or as its default when it has one.
