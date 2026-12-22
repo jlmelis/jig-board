@@ -5,6 +5,7 @@ import { getJson } from '../lib/api'
 import ProfileSummary from '../components/ProfileSummary'
 import CostChart from '../components/CostChart'
 import Signals from '../components/Signals'
+import UsageByRole from '../components/UsageByRole'
 import RunFilters from '../components/RunFilters'
 import { applyFilters, parseFilters, withFilters } from '../lib/run-filters'
 import OutcomeBadge from '../components/OutcomeBadge'
@@ -62,6 +63,18 @@ function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
             <th scope="col" className={`${th} text-right`}>
               Cost
             </th>
+            <th scope="col" className={`${th} text-right`}>
+              build
+            </th>
+            <th scope="col" className={`${th} text-right`}>
+              fix
+            </th>
+            <th scope="col" className={`${th} text-right`}>
+              holdout
+            </th>
+            <th scope="col" className={`${th} text-right`}>
+              review
+            </th>
             <th scope="col" className={th}>
               Started
             </th>
@@ -82,6 +95,18 @@ function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
               <td className="px-4 py-2 text-right tabular-nums">{r.rounds}</td>
               <td className="px-4 py-2 whitespace-nowrap">{r.profile}</td>
               <td className="px-4 py-2 text-right tabular-nums">{formatCost(r.costUsd)}</td>
+              <td className="px-4 py-2 text-right tabular-nums">
+                {formatCost(r.roleCosts?.build ?? null)}
+              </td>
+              <td className="px-4 py-2 text-right tabular-nums">
+                {formatCost(r.roleCosts?.fix ?? null)}
+              </td>
+              <td className="px-4 py-2 text-right tabular-nums">
+                {formatCost(r.roleCosts?.holdout ?? null)}
+              </td>
+              <td className="px-4 py-2 text-right tabular-nums">
+                {formatCost(r.roleCosts?.review ?? null)}
+              </td>
               <td className="px-4 py-2 whitespace-nowrap text-muted">
                 <time dateTime={r.startedAt ?? undefined} title={formatExact(r.startedAt)}>
                   {formatRelative(r.startedAt)}
@@ -140,9 +165,12 @@ function ProjectView({ id }: { id: string }) {
           </p>
         )}
         {state.status === 'ready' && (
-          <div className="mb-4">
-            <ProfileSummary projectId={id} />
-          </div>
+          <>
+            <div className="mb-4">
+              <ProfileSummary projectId={id} />
+            </div>
+            <UsageByRole projectId={id} />
+          </>
         )}
         {state.status === 'ready' && <CostChart projectId={id} />}
         {state.status === 'ready' && <Signals projectId={id} />}

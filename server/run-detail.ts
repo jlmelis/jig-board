@@ -4,6 +4,7 @@ import type { Finding, Holdout, RoundDetail, RunDetailResponse, Withdrawal } fro
 import { projectId } from './projects'
 import { num, str, toRun } from './runs'
 import { findProjectFolders } from './scan'
+import { readRoleCosts } from './usage'
 
 type Row = Record<string, unknown>
 
@@ -74,8 +75,10 @@ export function readRunDetail(
   const db = new Database(join(path, '.jig', 'jig.db'), { readonly: true, fileMustExist: true })
   try {
     const row = db.prepare('SELECT * FROM runs WHERE id = ?').get(runId) as Row | undefined
-    const run = row === undefined ? null : toRun(row)
-    if (row === undefined || run === null) return null
+    const baseRun = row === undefined ? null : toRun(row)
+    if (row === undefined || baseRun === null) return null
+    const roleCosts = readRoleCosts(db, [baseRun.id])
+    const run = { ...baseRun, roleCosts: roleCosts.get(baseRun.id) ?? baseRun.roleCosts }
     const rounds = db
       .prepare('SELECT * FROM rounds WHERE run_id = ? ORDER BY round')
       .all(runId) as Row[]

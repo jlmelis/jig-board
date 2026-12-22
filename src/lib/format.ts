@@ -42,3 +42,8 @@ export function formatPercent(rate: number | null): string {
 export function formatNumber(n: number | null): string {
   return n === null ? '—' : String(Math.round(n * 10) / 10)
 }
+
+/** A share as a percent with one decimal, as `jig stats` shows it; `—` when unknown. */
+export function formatShare(share: number | null): string {
+  return share === null ? '—' : `${(share * 100).toFixed(1)}%`
+}

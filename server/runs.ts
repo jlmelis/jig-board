@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 import type { Run, RunsResponse } from '../shared/types'
 import { projectId } from './projects'
 import { findProjectFolders } from './scan'
+import { readRoleCosts } from './usage'
 
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 500
@@ -37,6 +38,7 @@ export function toRun(r: Record<string, unknown>): Run | null {
     profile: str(r.profile) ?? '',
     reviewerProfile: str(r.reviewer_profile),
     costUsd: num(r.cost_usd),
+    roleCosts: { build: null, fix: null, holdout: null, review: null },
     startedAt: iso(r.started_at),
     finishedAt: iso(r.finished_at),
     prUrl: str(r.pr_url),
@@ -57,7 +59,12 @@ export function readRuns(roots: readonly string[], id: string, limit: number): R
       // SELECT *: jig databases of other versions have different columns; a missing one reads as null.
       .prepare('SELECT * FROM runs ORDER BY started_at DESC, id DESC LIMIT ?')
       .all(limit) as Record<string, unknown>[]
-    const runs = rows.map(toRun).filter((r): r is Run => r !== null)
+    const ids = rows.map((r) => num(r.id)).filter((n): n is number => n !== null)
+    const costs = readRoleCosts(db, ids)
+    const runs = rows
+      .map(toRun)
+      .filter((r): r is Run => r !== null)
+      .map((r) => ({ ...r, roleCosts: costs.get(r.id) ?? r.roleCosts }))
     return { project: { id, name: basename(path) }, runs }
   } finally {
     db.close()

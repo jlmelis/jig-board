@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { formatExact, formatNumber, formatPercent, formatRelative } from './format'
+import { formatExact, formatNumber, formatPercent, formatRelative, formatShare } from './format'
 
 const now = Date.parse('2026-06-01T12:00:00Z')
 
@@ -22,4 +22,7 @@ it('formats percents and numbers', () => {
   expect(formatPercent(null)).toBe('—')
   expect(formatNumber(2.25)).toBe('2.3')
   expect(formatNumber(null)).toBe('—')
+  expect(formatShare(0.123)).toBe('12.3%')
+  expect(formatShare(0.75)).toBe('75.0%')
+  expect(formatShare(null)).toBe('—')
 })

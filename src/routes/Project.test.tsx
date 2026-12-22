@@ -10,13 +10,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mount(fetchImpl: (url: string) => Promise<unknown>, signals: unknown[] = []) {
+function mount(
+  fetchImpl: (url: string) => Promise<unknown>,
+  signals: unknown[] = [],
+  usageRoles: unknown[] = [],
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) =>
       url.includes('/signals?window=30')
         ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals })
-        : fetchImpl(url),
+        : url.includes('/usage?window=30')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, roles: usageRoles })
+          : fetchImpl(url),
     ),
   )
   render(
@@ -51,6 +57,7 @@ it('shows the project name and a table of runs linking to details', async () => 
               profile: 'fast',
               reviewerProfile: null,
               costUsd: null,
+              roleCosts: { build: 1, fix: 0.5, holdout: null, review: null },
               startedAt: new Date().toISOString(),
               finishedAt: null,
               prUrl: null,
@@ -64,6 +71,7 @@ it('shows the project name and a table of runs linking to details', async () => 
               profile: 'slow',
               reviewerProfile: null,
               costUsd: 1.5,
+              roleCosts: { build: 1, fix: null, holdout: 0.5, review: null },
               startedAt: null,
               finishedAt: null,
               prUrl: null,
@@ -79,6 +87,7 @@ it('shows the project name and a table of runs linking to details', async () => 
   expect(screen.getByRole('cell', { name: 'fast' })).toBeTruthy()
   const cost = screen.getByText('$1.50')
   expect(cost.className).toContain('text-right')
+  expect(screen.getAllByText('$0.50')).toHaveLength(2)
   expect(screen.getByText('3').className).toContain('text-right')
   expect(screen.getByText('#7').className).toContain('text-right')
 })
@@ -158,6 +167,7 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
     profile,
     reviewerProfile: null,
     costUsd: null,
+    roleCosts: { build: null, fix: null, holdout: null, review: null },
     startedAt: null,
     finishedAt: null,
     prUrl: null,
@@ -168,16 +178,18 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
     vi.fn((url: string) =>
       url.includes('/signals')
         ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, signals: [] })
-        : url.includes('/summary')
-          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
-          : json({
-              project: { id: 'a1', name: 'alpha' },
-              runs: [
-                mk(1, 'Add widgets', 'fast', 'published'),
-                mk(2, 'Fix bug', 'slow', 'timeout'),
-                mk(3, 'Widget polish', 'slow', 'published'),
-              ],
-            }),
+        : url.includes('/usage')
+          ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, roles: [] })
+          : url.includes('/summary')
+            ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+            : json({
+                project: { id: 'a1', name: 'alpha' },
+                runs: [
+                  mk(1, 'Add widgets', 'fast', 'published'),
+                  mk(2, 'Fix bug', 'slow', 'timeout'),
+                  mk(3, 'Widget polish', 'slow', 'published'),
+                ],
+              }),
     ),
   )
   render(
@@ -200,4 +212,90 @@ it('filters the table from the URL and the controls, leaving the rest alone', as
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(screen.getByText('Showing 3 of 3 runs')).toBeTruthy()
+})
+
+it('shows cost by role in order, with percent share and a bar', async () => {
+  mount(
+    (url) =>
+      url.includes('/summary')
+        ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+        : json({ project: { id: 'a1', name: 'alpha' }, runs: [] }),
+    [],
+    [
+      {
+        role: 'build',
+        model: 'm1',
+        calls: 2,
+        runs: 2,
+        medianInputTokens: 150,
+        medianOutputTokens: 15,
+        totalCost: 3,
+        medianCostPerRun: 1.5,
+        costShare: 0.75,
+      },
+      {
+        role: 'review',
+        model: null,
+        calls: 1,
+        runs: 1,
+        medianInputTokens: 50,
+        medianOutputTokens: 5,
+        totalCost: null,
+        medianCostPerRun: null,
+        costShare: null,
+      },
+    ],
+  )
+  expect(await screen.findByText('75.0%')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Cost by role' })).toBeTruthy()
+  expect(screen.getByText('$3.00')).toBeTruthy()
+  expect(screen.getAllByRole('row')).toHaveLength(3)
+  const rows = screen.getAllByRole('row')
+  expect(rows[1]?.textContent).toContain('build')
+  expect(rows[2]?.textContent).toContain('review')
+  expect(rows[2]?.textContent).toContain('—')
+})
+
+it('shows the empty state for cost by role', async () => {
+  mount((url) =>
+    url.includes('/summary')
+      ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+      : json({ project: { id: 'a1', name: 'alpha' }, runs: [] }),
+  )
+  expect(
+    await screen.findByText('No cost by role yet: update jig, and new runs will record it'),
+  ).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('shows a dash in each run role cost column when unknown', async () => {
+  mount((url) =>
+    url.includes('/summary')
+      ? json({ project: { id: 'a1', name: 'alpha' }, window: 30, profiles: [] })
+      : json({
+          project: { id: 'a1', name: 'alpha' },
+          runs: [
+            {
+              id: 1,
+              title: 'Old run',
+              outcome: 'published',
+              rounds: 1,
+              profile: 'p',
+              reviewerProfile: null,
+              costUsd: null,
+              roleCosts: { build: null, fix: null, holdout: null, review: null },
+              startedAt: null,
+              finishedAt: null,
+              prUrl: null,
+              prState: null,
+            },
+          ],
+        }),
+  )
+  const link = await screen.findByRole('link', { name: 'Old run' })
+  expect(link).toBeTruthy()
+  for (const role of ['build', 'fix', 'holdout', 'review']) {
+    expect(screen.getByRole('columnheader', { name: role })).toBeTruthy()
+  }
+  expect(screen.getAllByRole('cell', { name: '—' }).length).toBeGreaterThanOrEqual(4)
 })

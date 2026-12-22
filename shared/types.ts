@@ -13,6 +13,13 @@ export type Project = {
 
 export type ProjectsResponse = { roots: string[]; projects: Project[] }
 
+export type RoleCosts = {
+  build: number | null
+  fix: number | null
+  holdout: number | null
+  review: number | null
+}
+
 export type Run = {
   id: number
   title: string
@@ -21,6 +28,7 @@ export type Run = {
   profile: string
   reviewerProfile: string | null
   costUsd: number | null
+  roleCosts: RoleCosts
   startedAt: string | null
   finishedAt: string | null
   prUrl: string | null
@@ -105,4 +113,22 @@ export type CostsResponse = {
   project: { id: string; name: string }
   /** Runs with a cost that started in roughly the last 30 days; the web buckets them by local date. */
   runs: CostPoint[]
+}
+
+export type RoleUsage = {
+  role: string
+  model: string | null
+  calls: number
+  runs: number
+  medianInputTokens: number
+  medianOutputTokens: number
+  totalCost: number | null
+  medianCostPerRun: number | null
+  costShare: number | null
+}
+
+export type UsageResponse = {
+  project: { id: string; name: string }
+  window: number
+  roles: RoleUsage[]
 }
