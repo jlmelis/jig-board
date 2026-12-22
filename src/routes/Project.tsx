@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import type { Run, RunsResponse } from '../../shared/types'
 import { getJson } from '../lib/api'
 import ProfileSummary from '../components/ProfileSummary'
+import CostByRole from '../components/CostByRole'
 import CostChart from '../components/CostChart'
 import Signals from '../components/Signals'
 import RunFilters from '../components/RunFilters'
@@ -36,6 +37,8 @@ function Skeleton() {
   )
 }
 
+const ROLE_COST_COLUMNS = ['build', 'fix', 'holdout', 'review'] as const
+
 function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
   const base = `/p/${encodeURIComponent(projectId)}/runs`
   const th = 'px-4 py-2 font-medium'
@@ -62,6 +65,11 @@ function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
             <th scope="col" className={`${th} text-right`}>
               Cost
             </th>
+            {ROLE_COST_COLUMNS.map((role) => (
+              <th key={role} scope="col" className={`${th} text-right`}>
+                {role}
+              </th>
+            ))}
             <th scope="col" className={th}>
               Started
             </th>
@@ -82,6 +90,11 @@ function RunsTable({ projectId, runs }: { projectId: string; runs: Run[] }) {
               <td className="px-4 py-2 text-right tabular-nums">{r.rounds}</td>
               <td className="px-4 py-2 whitespace-nowrap">{r.profile}</td>
               <td className="px-4 py-2 text-right tabular-nums">{formatCost(r.costUsd)}</td>
+              {ROLE_COST_COLUMNS.map((role) => (
+                <td key={role} className="px-4 py-2 text-right tabular-nums">
+                  {formatCost(r.roleCosts?.[role] ?? null)}
+                </td>
+              ))}
               <td className="px-4 py-2 whitespace-nowrap text-muted">
                 <time dateTime={r.startedAt ?? undefined} title={formatExact(r.startedAt)}>
                   {formatRelative(r.startedAt)}
@@ -144,6 +157,7 @@ function ProjectView({ id }: { id: string }) {
             <ProfileSummary projectId={id} />
           </div>
         )}
+        {state.status === 'ready' && <CostByRole projectId={id} />}
         {state.status === 'ready' && <CostChart projectId={id} />}
         {state.status === 'ready' && <Signals projectId={id} />}
         {state.status === 'ready' &&

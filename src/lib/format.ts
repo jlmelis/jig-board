@@ -38,6 +38,11 @@ export function formatPercent(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`
 }
 
+/** Percent with one decimal from a 0–1 share; `—` when unknown. */
+export function formatShare(rate: number | null): string {
+  return rate === null ? '—' : `${(rate * 100).toFixed(1)}%`
+}
+
 /** A number with at most one decimal; `—` when unknown. */
 export function formatNumber(n: number | null): string {
   return n === null ? '—' : String(Math.round(n * 10) / 10)

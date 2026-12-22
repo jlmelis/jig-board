@@ -48,6 +48,7 @@ it('lists runs newest first with null for unknowns', async () => {
     profile: 'b',
     reviewerProfile: null,
     costUsd: null,
+    roleCosts: { build: null, fix: null, holdout: null, review: null },
     startedAt: new Date(200000).toISOString(),
     finishedAt: null,
     prUrl: null,
